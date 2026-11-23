@@ -340,6 +340,9 @@ function TicketsTab({ extractionId, onError, onMsg }) {
   const [sellStatus, setSellStatus] = useState("sold"); // sold | available
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [checkInput, setCheckInput] = useState("");
+  const [checkBusy, setCheckBusy] = useState(false);
+  const [checkResult, setCheckResult] = useState(null);
 
   async function load() {
     try {
@@ -360,6 +363,19 @@ function TicketsTab({ extractionId, onError, onMsg }) {
       load();
     } catch (e) { onError(e); }
     finally { setDeleteBusy(false); setConfirmOpen(false); }
+  }
+
+  async function checkTicket() {
+    if (!checkInput.trim()) { onError(new Error("Inserisci numero o seriale")); return; }
+    setCheckBusy(true);
+    setCheckResult(null);
+    try {
+      const isNum = /^\d+$/.test(checkInput.trim());
+      const q = isNum ? `number=${encodeURIComponent(checkInput.trim())}` : `serial=${encodeURIComponent(checkInput.trim())}`;
+      const json = await apiRequest(`/api/lottery/extractions/${extractionId}/tickets/check?${q}`);
+      setCheckResult(json.data);
+    } catch (e) { onError(e); }
+    finally { setCheckBusy(false); }
   }
 
   async function markBooklet() {
@@ -398,6 +414,34 @@ function TicketsTab({ extractionId, onError, onMsg }) {
           <span className="tab-sub">Inserisci il numero del blocchetto stampato sul blocchetto (es. 1, 2, 3...).</span>
         </label>
         <button className="btn-sm btn-accent" onClick={markBooklet} disabled={!bookletNo.trim()}>Segna blocchetto venduto</button>
+      </div>
+      <div className="admin-form">
+        <h3>Verifica biglietto (ancora in gioco?)</h3>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <input
+            value={checkInput}
+            onChange={(e) => setCheckInput(e.target.value)}
+            placeholder="Numero o seriale (es. 42 o BLK-42)"
+            style={{ flex: 1, minWidth: 180, padding: "8px 10px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }}
+          />
+          <button className="btn-sm btn-accent" onClick={checkTicket} disabled={checkBusy || !checkInput.trim()}>Verifica</button>
+        </div>
+        {checkResult && (
+          <div style={{ marginTop: 8 }}>
+            <div className="tab-sub">
+              Biglietto #{checkResult.ticket.number} — {checkResult.ticket.serial} · stato: {checkResult.ticket.status}
+            </div>
+            <div style={{ marginTop: 4, fontWeight: "bold", color: checkResult.inPlay ? "#4caf50" : "#f44336" }}>
+              {checkResult.inPlay ? "✅ Ancora in gioco" : "❌ Eliminato / non in gioco"}
+            </div>
+            {checkResult.drawnHit?.length > 0 && (
+              <div className="tab-sub">Simboli estratti: {checkResult.drawnHit.join(", ")}</div>
+            )}
+            {checkResult.finalistHit?.length > 0 && (
+              <div className="tab-sub">Simboli finalisti: {checkResult.finalistHit.join(", ")}</div>
+            )}
+          </div>
+        )}
       </div>
       <ul className="tab-list" style={{ maxHeight: 240, overflow: "auto" }}>
         {tickets.slice(0, 80).map((t) => (

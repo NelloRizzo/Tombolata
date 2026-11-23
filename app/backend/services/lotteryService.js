@@ -302,6 +302,39 @@ export async function deleteTicketsForExtraction(extractionId) {
   return { deletedTickets: tRes.deletedCount || 0, deletedBooklets: bRes.deletedCount || 0 };
 }
 
+export async function checkTicketInPlay({ serial, number, extractionId } = {}) {
+  const q = {};
+  if (serial) q.serial = String(serial).trim();
+  if (number != null && number !== "") q.number = Number(number);
+  if (extractionId) q.extractionId = extractionId;
+  if (!q.serial && (q.number == null || Number.isNaN(q.number))) {
+    throw new Error("Inserisci numero o seriale del biglietto");
+  }
+  const ticket = await LotteryTicket.findOne(q).lean();
+  if (!ticket) throw new Error("Biglietto non trovato");
+  const display = await LotteryDisplay.findOne({ key: "main" }).lean();
+  const drawn = Array.isArray(display?.drawn) ? display.drawn : [];
+  const finalists = Array.isArray(display?.finalists) ? display.finalists : [];
+  const drawnSet = new Set(drawn);
+  const symbols = ticket.symbols || [];
+  let inPlay;
+  if (finalists.length > 0) {
+    inPlay = symbols.some((s) => finalists.includes(s));
+  } else {
+    inPlay = symbols.every((s) => !drawnSet.has(s));
+  }
+  const drawnHit = symbols.filter((s) => drawnSet.has(s));
+  const finalistHit = symbols.filter((s) => finalists.includes(s));
+  return {
+    ticket: { number: ticket.number, serial: ticket.serial, symbols, status: ticket.status },
+    inPlay,
+    sold: ticket.status === "sold",
+    eliminated: !inPlay,
+    drawnHit,
+    finalistHit
+  };
+}
+
 export async function listTickets(extractionId, status) {
   const q = { extractionId };
   if (status) q.status = status;

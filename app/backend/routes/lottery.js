@@ -16,6 +16,7 @@ import {
   listSymbols,
   generateTicketsForExtraction,
   listTickets,
+  checkTicketInPlay,
   deleteTicketsForExtraction,
   listBooklets,
   buildTicketsPdf,
@@ -118,6 +119,19 @@ router.get("/extractions/:id/tickets", authenticate, async (req, res) => {
     res.json({ ok: true, data: await listTickets(req.params.id, status) });
   } catch (e) {
     res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
+router.get("/extractions/:id/tickets/check", authenticate, async (req, res) => {
+  try {
+    const r = await checkTicketInPlay({
+      serial: req.query.serial,
+      number: req.query.number,
+      extractionId: req.params.id
+    });
+    res.json({ ok: true, data: r });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: e.message });
   }
 });
 

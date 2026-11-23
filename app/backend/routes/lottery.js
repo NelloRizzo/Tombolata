@@ -365,7 +365,7 @@ router.post("/display/draw-ticket", authenticate, requireRoles("director", "admi
 
 router.post("/display/draw-prize", authenticate, requireRoles("director", "admin"), async (req, res) => {
   try {
-    const doc = await drawNextPrize();
+    const doc = await drawNextPrize(Boolean(req.body?.amongAll));
     const wss = req.app.get("wss");
     if (wss) {
       const { broadcastToClients } = await import("../services/broadcast.js");

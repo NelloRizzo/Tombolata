@@ -832,7 +832,7 @@ export async function drawCards(sessionId) {
   return { drawn, eliminated, finalists };
 }
 
-export async function drawNextPrize() {
+export async function drawNextPrize(amongAll = false) {
   const doc = await getLotteryDisplay();
   const sess = doc?.sessionId ? await LotteryDrawSession.findById(doc.sessionId) : null;
   const extractionId = sess?.extractionId;
@@ -849,7 +849,7 @@ export async function drawNextPrize() {
   const finalists = Array.isArray(doc?.finalists) ? doc.finalists : [];
   const sold = await LotteryTicket.find({ extractionId, status: "sold" }).lean();
   let candidates = sold;
-  if (finalists.length) {
+  if (!amongAll && finalists.length) {
     const drawnSet2 = new Set(Array.isArray(doc?.drawn) ? doc.drawn : []);
     const f = sold.filter((t) => (t.symbols || []).every((s) => !drawnSet2.has(s)));
     if (f.length) candidates = f;

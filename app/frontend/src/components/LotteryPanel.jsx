@@ -300,7 +300,6 @@ function ConfigTab({ extractionId, onError, onMsg }) {
         </label>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn-sm btn-accent" onClick={generate} disabled={busy}>Genera biglietti</button>
-          <button className="btn-sm btn-ghost" onClick={downloadPdf}>Scarica PDF blocchetti</button>
         </div>
       </div>
       {report && (
@@ -312,6 +311,9 @@ function ConfigTab({ extractionId, onError, onMsg }) {
       )}
       <div className="admin-form">
         <h3>Blocchetti ({booklets.length})</h3>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+          <button className="btn-sm btn-ghost" onClick={downloadPdf}>Scarica PDF blocchetti</button>
+        </div>
         <ul className="tab-list" style={{ maxHeight: 160, overflow: "auto" }}>
           {booklets.map((b) => (
             <li className="tab-item" key={b._id}>

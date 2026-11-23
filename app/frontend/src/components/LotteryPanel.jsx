@@ -310,8 +310,8 @@ function ConfigTab({ extractionId, onError, onMsg }) {
         </div>
       )}
       <div className="admin-form">
-        <h3>Blocchetti ({booklets.length})</h3>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <h3 style={{ margin: 0 }}>Blocchetti ({booklets.length})</h3>
           <button className="btn-sm btn-ghost" onClick={downloadPdf}>Scarica PDF blocchetti</button>
         </div>
         <ul className="tab-list" style={{ maxHeight: 160, overflow: "auto" }}>

@@ -754,22 +754,32 @@ function DrawTab({ extractionId, onError, onMsg }) {
       <div className="admin-form">
         <h3>Estrazione premi (ordine inverso)</h3>
         <p className="tab-sub">I premi vengono estratti dal più alto al più basso (es. dal 5° al 1°).</p>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem" }}>
-          <input type="checkbox" checked={prizeAmongAll} onChange={(e) => setPrizeAmongAll(e.target.checked)} />
-          Estrai tra tutti i biglietti venduti (non solo in gioco)
-        </label>
-        <button className="btn-sm btn-accent" onClick={async () => {
-          setBusy(true);
-          try {
-            if (!display?.active) {
-              const show = await apiRequest("/api/lottery/display", { method: "POST", body: JSON.stringify({ active: true }) });
-              if (show.ok) setDisplay(show.data);
-            }
-            const json = await apiRequest("/api/lottery/display/draw-prize", { method: "POST", body: JSON.stringify({ amongAll: prizeAmongAll }) });
-            if (json.ok) { setDisplay(json.data); onMsg(`Premio estratto: ${json.data.prizeName}`); }
-          } catch (e) { onError(e); }
-          finally { setBusy(false); }
-        }} disabled={busy}>Estrai prossimo premio</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="btn-sm btn-accent" onClick={async () => {
+            setBusy(true);
+            try {
+              if (!display?.active) {
+                const show = await apiRequest("/api/lottery/display", { method: "POST", body: JSON.stringify({ active: true }) });
+                if (show.ok) setDisplay(show.data);
+              }
+              const json = await apiRequest("/api/lottery/display/draw-prize", { method: "POST", body: JSON.stringify({ amongAll: false }) });
+              if (json.ok) { setDisplay(json.data); onMsg(`Premio estratto: ${json.data.prizeName}`); }
+            } catch (e) { onError(e); }
+            finally { setBusy(false); }
+          }} disabled={busy}>Estrai prossimo premio</button>
+          <button className="btn-sm btn-ghost" onClick={async () => {
+            setBusy(true);
+            try {
+              if (!display?.active) {
+                const show = await apiRequest("/api/lottery/display", { method: "POST", body: JSON.stringify({ active: true }) });
+                if (show.ok) setDisplay(show.data);
+              }
+              const json = await apiRequest("/api/lottery/display/draw-prize", { method: "POST", body: JSON.stringify({ amongAll: true }) });
+              if (json.ok) { setDisplay(json.data); onMsg(`Premio intermedio estratto: ${json.data.prizeName}`); }
+            } catch (e) { onError(e); }
+            finally { setBusy(false); }
+          }} disabled={busy}>Premio Intermedio</button>
+        </div>
       </div>
 
     <ConfirmModal

@@ -923,7 +923,7 @@ export async function drawNextPrize(amongAll = false) {
   return setLotteryDisplay({
     validTickets: validCount,
     status: "reveal",
-    winnerSerial: parts.length > 1 ? parts[1] : String(ticket.number),
+    winnerSerial: ticket.serial || (parts.length > 1 ? parts.join("-") : String(ticket.number)),
     winnerNumber: ticket.number,
     prizeName: nextPrize.name || "",
     revealSerial: parts.length > 1 ? parts[1] : String(ticket.number),

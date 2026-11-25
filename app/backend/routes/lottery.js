@@ -182,8 +182,8 @@ router.patch("/prizes/:prizeId", authenticate, async (req, res) => {
     if (!(req.user?.username === "superadmin" || (req.user?.roles || []).includes("admin"))) {
       return res.status(403).json({ ok: false, message: "Permessi insufficienti" });
     }
-    const { name, value, symbolId, order, forcedTicketNumber } = req.body || {};
-    const doc = await updatePrize(req.params.prizeId, { name, value, symbolId, order, forcedTicketNumber });
+    const { name, value, symbolId, order, forcedTicketNumber, forcedTicketSerial } = req.body || {};
+    const doc = await updatePrize(req.params.prizeId, { name, value, symbolId, order, forcedTicketNumber, forcedTicketSerial });
     res.json({ ok: true, data: doc });
   } catch (e) {
     res.status(400).json({ ok: false, message: e.message });

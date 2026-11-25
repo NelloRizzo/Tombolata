@@ -859,7 +859,7 @@ function SecretPrizesTab({ extractionId, onError, onMsg }) {
         const list = json.data || [];
         setPrizes(list);
         const f = {};
-        for (const p of list) f[p._id] = p.forcedTicketNumber ?? "";
+        for (const p of list) f[p._id] = p.forcedTicketSerial || (p.forcedTicketNumber != null ? String(p.forcedTicketNumber) : "");
         setForced(f);
       }
     } catch (e) { onError(e); }
@@ -869,10 +869,18 @@ function SecretPrizesTab({ extractionId, onError, onMsg }) {
   async function save(prizeId) {
     setBusyId(prizeId);
     try {
-      const val = forced[prizeId];
+      const val = String(forced[prizeId] || "").trim();
+      let body;
+      if (val === "") {
+        body = { forcedTicketNumber: null, forcedTicketSerial: null };
+      } else if (/^\d+$/.test(val)) {
+        body = { forcedTicketNumber: Number(val), forcedTicketSerial: null };
+      } else {
+        body = { forcedTicketNumber: null, forcedTicketSerial: val };
+      }
       const json = await apiRequest(`/api/lottery/prizes/${prizeId}`, {
         method: "PATCH",
-        body: JSON.stringify({ forcedTicketNumber: val === "" ? null : Number(val) })
+        body: JSON.stringify(body)
       });
       if (json.ok) onMsg("Biglietto forzato aggiornato");
       await load();
@@ -893,11 +901,11 @@ function SecretPrizesTab({ extractionId, onError, onMsg }) {
               <span className="tab-name">{p.name}</span>
             </div>
             <input
-              type="number"
+              type="text"
               value={forced[p._id] ?? ""}
               onChange={(e) => setForced((f) => ({ ...f, [p._id]: e.target.value }))}
-              placeholder="N° biglietto"
-              style={{ width: 120, padding: "6px 8px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }}
+              placeholder="Seriale (es. ABC-042) o numero"
+              style={{ width: 180, padding: "6px 8px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }}
             />
             <button className="btn-sm btn-accent" onClick={() => save(p._id)} disabled={busyId === p._id}>
               {busyId === p._id ? "Salvo..." : "Salva"}

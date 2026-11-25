@@ -7,7 +7,8 @@ const lotteryPrizeSchema = new mongoose.Schema(
     symbolId: { type: Number, default: null },
     value: { type: String, default: "" },
     order: { type: Number, default: 0 },
-    forcedTicketNumber: { type: Number, default: null }
+    forcedTicketNumber: { type: Number, default: null },
+    forcedTicketSerial: { type: String, default: null }
   },
   { timestamps: true }
 );

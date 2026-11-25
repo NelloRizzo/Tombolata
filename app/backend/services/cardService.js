@@ -164,11 +164,6 @@ export async function buildCardsPdf(group1, group2) {
       doc.font("Helvetica-Bold").fontSize(16).fillColor("#000")
         .text(label, xStart, y + 0.15 * CM_TO_PT, { width: areaW, align: "center" });
     }
-    // bordo doppio attorno alla griglia
-    doc.save();
-    doc.strokeColor("#000").lineWidth(2.5).rect(xStart, gridY, areaW, gridH).stroke();
-    doc.strokeColor("#000").lineWidth(0.8).rect(xStart + 3, gridY + 3, areaW - 6, gridH - 6).stroke();
-    doc.restore();
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 9; c++) {
         const cx = xStart + c * cellW;
@@ -187,6 +182,11 @@ export async function buildCardsPdf(group1, group2) {
         }
       }
     }
+    // bordo doppio attorno alla griglia (disegnato dopo le celle, per non essere coperto dal riempimento grigio)
+    doc.save();
+    doc.strokeColor("#000").lineWidth(2.5).rect(xStart, gridY, areaW, gridH).stroke();
+    doc.strokeColor("#000").lineWidth(0.8).rect(xStart + 3, gridY + 3, areaW - 6, gridH - 6).stroke();
+    doc.restore();
   }
 
   return new Promise((resolve, reject) => {

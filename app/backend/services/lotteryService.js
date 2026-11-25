@@ -608,7 +608,7 @@ export async function prepareLotteryDraw(sessionId, batchSize) {
   }
   const soldCount = sess?.extractionId ? await LotteryTicket.countDocuments({ extractionId: sess.extractionId, status: "sold" }) : 0;
   return setLotteryDisplay({
-    active: true,
+    active: false,
     sessionId,
     batchSize: n,
     validTickets: soldCount,
@@ -643,7 +643,7 @@ export async function drawLotteryBatch() {
    const drawnSet = new Set(newDrawn);
    const validCount = sold.filter((t) => (t.symbols || []).every((s) => !drawnSet.has(s))).length;
    const done = validCount < 10 || newDrawn.length >= targetDrawn;
-   const update = { drawn: newDrawn, active: true, validTickets: validCount };
+   const update = { drawn: newDrawn, validTickets: validCount };
   if (done) {
     const finalists = pool.slice(newDrawn.length);
     const eliminated = newDrawn;
@@ -656,7 +656,6 @@ export async function drawLotteryBatch() {
 
 export async function setLotteryReveal(serial, booklet) {
   return setLotteryDisplay({
-    active: true,
     status: "reveal",
     revealSerial: String(serial || ""),
     revealBooklet: String(booklet || ""),
@@ -690,7 +689,6 @@ export async function drawLotteryBooklet() {
   if (!booklets.length) throw new Error("Nessun blocchetto valido");
   const pick = booklets[Math.floor(Math.random() * booklets.length)];
   return setLotteryDisplay({
-    active: true,
     status: "reveal",
     revealBooklet: pick,
     revealSerial: "",
@@ -714,7 +712,6 @@ export async function drawLotteryTicket() {
   // marca il biglietto come vincente
   await LotteryTicket.updateOne({ _id: ticket._id }, { $set: { status: "winning" } });
   return setLotteryDisplay({
-    active: true,
     status: "reveal",
     revealSerial: serial,
     revealBooklet: bk,
@@ -915,7 +912,6 @@ export async function drawNextPrize(amongAll = false) {
   }
   return setLotteryDisplay({
     validTickets: validCount,
-    active: true,
     status: "reveal",
     winnerSerial: parts.length > 1 ? parts[1] : String(ticket.number),
     winnerNumber: ticket.number,

@@ -6,4 +6,4 @@
 /docker-compose.override.yml
 
 # File locali
-background.psd
+*.psd

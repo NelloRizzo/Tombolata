@@ -33,7 +33,9 @@ import {
   closeSession,
   listWinners,
   getSession,
-  listSessions
+  listSessions,
+  exportLottery,
+  importLottery
 } from "../services/lotteryService.js";
 import { authenticate, requireRoles } from "../services/authMiddleware.js";
 
@@ -401,6 +403,27 @@ router.post("/display/clear", authenticate, requireRoles("director", "admin"), a
       broadcastToClients(wss, "lottery:update", doc, null);
     }
     res.json({ ok: true, data: doc });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: e.message });
+  }
+});
+
+// Esporta tutti i dati lotteria in JSON (per migrazione server)
+router.get("/export", authenticate, requireRoles("admin"), async (req, res) => {
+  try {
+    const data = await exportLottery();
+    res.json({ ok: true, data });
+  } catch (e) {
+    res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
+// Importa dati lotteria da JSON (upsert)
+router.post("/import", authenticate, requireRoles("admin"), async (req, res) => {
+  try {
+    const data = req.body?.data || req.body;
+    const summary = await importLottery(data);
+    res.json({ ok: true, summary });
   } catch (e) {
     res.status(400).json({ ok: false, message: e.message });
   }

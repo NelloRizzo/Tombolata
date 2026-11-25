@@ -770,14 +770,15 @@ export async function markTicketsSold(extractionId, payload = {}) {
   throw new Error("Parametri non validi");
 }
 
-export async function createPrize(extractionId, { name, symbolId, value, order, forcedTicketNumber }) {
+export async function createPrize(extractionId, { name, symbolId, value, order, forcedTicketNumber, forcedTicketSerial }) {
   let finalOrder = order;
   if (finalOrder == null || finalOrder === 0) {
     const last = await LotteryPrize.findOne({ extractionId }).sort({ order: -1 }).lean();
     finalOrder = (last?.order ?? 0) + 1;
   }
   const forced = forcedTicketNumber != null && forcedTicketNumber !== "" ? Number(forcedTicketNumber) : null;
-  return LotteryPrize.create({ extractionId, name, symbolId: symbolId != null ? Number(symbolId) : null, value: value ?? "", order: finalOrder, forcedTicketNumber: forced });
+  const forcedSerial = forcedTicketSerial != null && String(forcedTicketSerial).trim() !== "" ? String(forcedTicketSerial).trim() : null;
+  return LotteryPrize.create({ extractionId, name, symbolId: symbolId != null ? Number(symbolId) : null, value: value ?? "", order: finalOrder, forcedTicketNumber: forced, forcedTicketSerial: forcedSerial });
 }
 
 export async function updatePrize(prizeId, patch = {}) {
@@ -790,6 +791,10 @@ export async function updatePrize(prizeId, patch = {}) {
   if (patch.forcedTicketNumber !== undefined) {
     const v = patch.forcedTicketNumber;
     prize.forcedTicketNumber = (v == null || v === "") ? null : Number(v);
+  }
+  if (patch.forcedTicketSerial !== undefined) {
+    const v = patch.forcedTicketSerial;
+    prize.forcedTicketSerial = (v == null || String(v).trim() === "") ? null : String(v).trim();
   }
   await prize.save();
   return prize.toObject ? prize.toObject() : prize;
@@ -862,9 +867,14 @@ export async function drawNextPrize(amongAll = false) {
   let ticket = null;
   let candidateNumbers = [];
   // Biglietto forzato a priori: se impostato, vince questo biglietto (anche se non venduto)
-  if (nextPrize.forcedTicketNumber != null) {
-    const forced = await LotteryTicket.findOne({ extractionId, number: Number(nextPrize.forcedTicketNumber) });
-    if (!forced) throw new Error(`Biglietto forzato #${nextPrize.forcedTicketNumber} non trovato`);
+  const forcedSerial = nextPrize.forcedTicketSerial;
+  const forcedNumber = nextPrize.forcedTicketNumber;
+  if (forcedSerial || forcedNumber != null) {
+    const q = { extractionId };
+    if (forcedSerial) q.serial = forcedSerial;
+    else q.number = Number(forcedNumber);
+    const forced = await LotteryTicket.findOne(q);
+    if (!forced) throw new Error(`Biglietto forzato ${forcedSerial || ("#" + forcedNumber)} non trovato`);
     ticket = forced;
     candidateNumbers = [ticket.number];
     await LotteryTicket.updateOne({ _id: ticket._id }, { $set: { status: "winning" } });
@@ -931,9 +941,14 @@ export async function assignPrize(sessionId, prizeId, symbolId) {
 
   let winner = null;
   let available = [];
-  if (prize && prize.forcedTicketNumber != null) {
-    const forced = await LotteryTicket.findOne({ extractionId: session.extractionId, number: Number(prize.forcedTicketNumber) });
-    if (!forced) throw new Error(`Biglietto forzato #${prize.forcedTicketNumber} non trovato`);
+  const forcedSerial2 = prize?.forcedTicketSerial;
+  const forcedNumber2 = prize?.forcedTicketNumber;
+  if (prize && (forcedSerial2 || forcedNumber2 != null)) {
+    const q = { extractionId: session.extractionId };
+    if (forcedSerial2) q.serial = forcedSerial2;
+    else q.number = Number(forcedNumber2);
+    const forced = await LotteryTicket.findOne(q);
+    if (!forced) throw new Error(`Biglietto forzato ${forcedSerial2 || ("#" + forcedNumber2)} non trovato`);
     // evita di riusare un biglietto già vincente di un altro premio
     const winners = await LotteryPrizeWinner.find().lean();
     const winnerTicketIds = new Set(winners.map((w) => String(w.ticketId)));
@@ -1019,4 +1034,50 @@ export async function getSession(sessionId) {
 export async function listSessions(extractionId) {
   const q = extractionId ? { extractionId } : {};
   return LotteryDrawSession.find(q).sort({ createdAt: -1 }).lean();
+}
+
+// ---------- Export / Import (migrazione server) ----------
+export async function exportLottery() {
+  const [extractions, symbols, tickets, booklets, prizes, sessions, events, winners, display] = await Promise.all([
+    LotteryExtraction.find({}).lean(),
+    LotterySymbol.find({}).lean(),
+    LotteryTicket.find({}).lean(),
+    LotteryBooklet.find({}).lean(),
+    LotteryPrize.find({}).lean(),
+    LotteryDrawSession.find({}).lean(),
+    LotteryDrawEvent.find({}).lean(),
+    LotteryPrizeWinner.find({}).lean(),
+    LotteryDisplay.find({}).lean()
+  ]);
+  return { extractions, symbols, tickets, booklets, prizes, sessions, events, winners, display };
+}
+
+export async function importLottery(data = {}) {
+  const collections = [
+    ["extractions", LotteryExtraction],
+    ["symbols", LotterySymbol],
+    ["tickets", LotteryTicket],
+    ["booklets", LotteryBooklet],
+    ["prizes", LotteryPrize],
+    ["sessions", LotteryDrawSession],
+    ["events", LotteryDrawEvent],
+    ["winners", LotteryPrizeWinner],
+    ["display", LotteryDisplay]
+  ];
+  const summary = {};
+  for (const [key, Model] of collections) {
+    const docs = Array.isArray(data[key]) ? data[key] : [];
+    let imported = 0, updated = 0, skipped = 0;
+    for (const d of docs) {
+      if (!d) { skipped++; continue; }
+      const filter = d._id ? { _id: d._id } : (d.key ? { key: d.key } : null);
+      if (!filter) { skipped++; continue; }
+      const res = await Model.updateOne(filter, { $set: d }, { upsert: true });
+      if (res.upsertedCount) imported++;
+      else if (res.modifiedCount) updated++;
+      else skipped++;
+    }
+    summary[key] = { imported, updated, skipped, total: docs.length };
+  }
+  return summary;
 }

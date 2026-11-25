@@ -209,6 +209,42 @@ export async function buildCardsPdf(group1, group2) {
   });
 }
 
+// Esporta tutte le cartelle dell'archivio (per migrazione server).
+export async function exportCards() {
+  const cards = await Card.find({}).lean();
+  return cards.map((c) => ({
+    _id: c._id,
+    title: c.title,
+    setNumber: c.setNumber,
+    cardNumber: c.cardNumber,
+    boardNumber: c.boardNumber,
+    rows: c.rows
+  }));
+}
+
+// Importa cartelle da un array JSON (upsert per _id o titolo/set/numero).
+export async function importCardsJson(cards) {
+  if (!Array.isArray(cards)) throw new Error("Formato non valido: atteso array di cartelle");
+  let imported = 0, updated = 0, skipped = 0;
+  for (const c of cards) {
+    if (!c || !c.title) { skipped++; continue; }
+    const filter = c._id ? { _id: c._id } : { title: c.title, setNumber: c.setNumber, cardNumber: c.cardNumber };
+    const doc = {
+      title: c.title,
+      setNumber: c.setNumber ?? null,
+      cardNumber: c.cardNumber ?? null,
+      boardNumber: c.boardNumber ?? undefined,
+      rows: c.rows
+    };
+    if (doc.boardNumber === undefined) delete doc.boardNumber;
+    const res = await Card.updateOne(filter, { $set: doc }, { upsert: true });
+    if (res.upsertedCount) imported++;
+    else if (res.modifiedCount) updated++;
+    else skipped++;
+  }
+  return { imported, updated, skipped, total: cards.length };
+}
+
 // Elimina dall'archivio le cartelle con gli id indicati.
 export async function deleteCards(cardIds) {
   const ids = (cardIds || []).filter((id) => id && mongoose.isValidObjectId(id));

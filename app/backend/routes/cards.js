@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { importCards, listCards, deleteCards, buildCardsPdf } from "../services/cardService.js";
+import { importCards, listCards, deleteCards, buildCardsPdf, exportCards, importCardsJson } from "../services/cardService.js";
 import { authenticate, requireRoles } from "../services/authMiddleware.js";
 
 const router = Router();
@@ -45,6 +45,27 @@ router.get("/pdf", authenticate, requireRoles("drawer", "director", "admin"), as
     res.send(buf);
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message });
+  }
+});
+
+// Esporta l'archivio cartelle in JSON (per migrazione server)
+router.get("/export", authenticate, requireRoles("admin"), async (req, res) => {
+  try {
+    const data = await exportCards();
+    res.json({ ok: true, data });
+  } catch (e) {
+    res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
+// Importa l'archivio cartelle da JSON (upsert)
+router.post("/import-json", authenticate, requireRoles("admin"), async (req, res) => {
+  try {
+    const cards = Array.isArray(req.body) ? req.body : (req.body?.cards || req.body?.data);
+    const summary = await importCardsJson(cards || []);
+    res.json({ ok: true, summary });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: e.message });
   }
 });
 

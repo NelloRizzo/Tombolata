@@ -45,4 +45,19 @@ export async function bootstrap() {
     });
     console.log(`✓ Utente admin di default creato: ${adminUsername}`);
   }
+
+  // Crea l'utente "superadmin" (accesso alla sezione segreta) se non esiste
+  const superName = process.env.SUPERADMIN_USERNAME || "superadmin";
+  const existingSuper = await User.findOne({ username: superName });
+  if (!existingSuper) {
+    const superPassword = process.env.SUPERADMIN_PASSWORD || "superadmin";
+    await User.create({
+      username: superName,
+      passwordHash: hashPassword(superPassword),
+      displayName: "Super Admin",
+      roles: [],
+      active: true
+    });
+    console.log(`✓ Utente superadmin creato: ${superName}`);
+  }
 }

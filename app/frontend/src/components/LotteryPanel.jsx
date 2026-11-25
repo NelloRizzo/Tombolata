@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { apiRequest, authHeaders } from "../api.js";
 import ConfirmModal from "./ConfirmModal.jsx";
 import { apiUrl } from "../hooks/useWebSocket.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function LotteryPanel({ mode = "all" }) {
+  const { user } = useAuth();
+  const isSecretUser = user?.username === "superadmin";
   const isPrepOnly = mode === "prep";
   const isDrawOnly = mode === "draw";
   const showToggle = mode === "all";
@@ -118,9 +121,9 @@ export default function LotteryPanel({ mode = "all" }) {
       {selectedId && (
         <>
           <nav className="page-tabs">
-            {isPrep && ["config", "tickets", "prizes"].map((t) => (
+            {isPrep && ["config", "tickets", "prizes", ...(isSecretUser ? ["secret"] : [])].map((t) => (
               <button key={t} className={`role-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-                {t === "config" ? "Configurazione" : t === "tickets" ? "Biglietti" : "Premi"}
+                {t === "config" ? "Configurazione" : t === "tickets" ? "Biglietti" : t === "prizes" ? "Premi" : "Segreto"}
               </button>
             ))}
             {isDraw && ["draw", "winners"].map((t) => (
@@ -133,6 +136,7 @@ export default function LotteryPanel({ mode = "all" }) {
             {isPrep && tab === "config" && <ConfigTab extractionId={selectedId} onError={fail} onMsg={notify} />}
             {isPrep && tab === "tickets" && <TicketsTab extractionId={selectedId} onError={fail} onMsg={notify} />}
             {isPrep && tab === "prizes" && <PrizesTab extractionId={selectedId} onError={fail} onMsg={notify} />}
+            {isPrep && tab === "secret" && isSecretUser && <SecretPrizesTab extractionId={selectedId} onError={fail} onMsg={notify} />}
             {isDraw && tab === "draw" && <DrawTab extractionId={selectedId} onError={fail} onMsg={notify} />}
             {isDraw && tab === "winners" && <WinnersTab extractionId={selectedId} onError={fail} />}
           </div>
@@ -838,6 +842,69 @@ function WinnersTab({ extractionId, onError }) {
           </li>
         ))}
         {winners.length === 0 && <li className="tab-sub">Nessun vincitore registrato.</li>}
+      </ul>
+    </div>
+  );
+}
+
+function SecretPrizesTab({ extractionId, onError, onMsg }) {
+  const [prizes, setPrizes] = useState([]);
+  const [forced, setForced] = useState({});
+  const [busyId, setBusyId] = useState(null);
+
+  async function load() {
+    try {
+      const json = await apiRequest(`/api/lottery/extractions/${extractionId}/prizes`);
+      if (json.ok) {
+        const list = json.data || [];
+        setPrizes(list);
+        const f = {};
+        for (const p of list) f[p._id] = p.forcedTicketNumber ?? "";
+        setForced(f);
+      }
+    } catch (e) { onError(e); }
+  }
+  useEffect(() => { load(); }, [extractionId]);
+
+  async function save(prizeId) {
+    setBusyId(prizeId);
+    try {
+      const val = forced[prizeId];
+      const json = await apiRequest(`/api/lottery/prizes/${prizeId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ forcedTicketNumber: val === "" ? null : Number(val) })
+      });
+      if (json.ok) onMsg("Biglietto forzato aggiornato");
+      await load();
+    } catch (e) { onError(e); }
+    finally { setBusyId(null); }
+  }
+
+  return (
+    <div>
+      <div className="admin-form">
+        <h3>Segreto — biglietto vincente preimpostato</h3>
+        <p className="tab-sub">Per ogni premio, indica il numero del biglietto che dovrà vincere. Lascia vuoto per estrazione casuale.</p>
+      </div>
+      <ul className="tab-list">
+        {prizes.map((p) => (
+          <li className="tab-item" key={p._id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <div className="tab-item-info" style={{ flex: 1, minWidth: 120 }}>
+              <span className="tab-name">{p.name}</span>
+            </div>
+            <input
+              type="number"
+              value={forced[p._id] ?? ""}
+              onChange={(e) => setForced((f) => ({ ...f, [p._id]: e.target.value }))}
+              placeholder="N° biglietto"
+              style={{ width: 120, padding: "6px 8px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }}
+            />
+            <button className="btn-sm btn-accent" onClick={() => save(p._id)} disabled={busyId === p._id}>
+              {busyId === p._id ? "Salvo..." : "Salva"}
+            </button>
+          </li>
+        ))}
+        {prizes.length === 0 && <li className="tab-sub">Nessun premio configurato.</li>}
       </ul>
     </div>
   );

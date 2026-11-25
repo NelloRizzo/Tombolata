@@ -773,13 +773,29 @@ export async function markTicketsSold(extractionId, payload = {}) {
   throw new Error("Parametri non validi");
 }
 
-export async function createPrize(extractionId, { name, symbolId, value, order }) {
+export async function createPrize(extractionId, { name, symbolId, value, order, forcedTicketNumber }) {
   let finalOrder = order;
   if (finalOrder == null || finalOrder === 0) {
     const last = await LotteryPrize.findOne({ extractionId }).sort({ order: -1 }).lean();
     finalOrder = (last?.order ?? 0) + 1;
   }
-  return LotteryPrize.create({ extractionId, name, symbolId: symbolId != null ? Number(symbolId) : null, value: value ?? "", order: finalOrder });
+  const forced = forcedTicketNumber != null && forcedTicketNumber !== "" ? Number(forcedTicketNumber) : null;
+  return LotteryPrize.create({ extractionId, name, symbolId: symbolId != null ? Number(symbolId) : null, value: value ?? "", order: finalOrder, forcedTicketNumber: forced });
+}
+
+export async function updatePrize(prizeId, patch = {}) {
+  const prize = await LotteryPrize.findById(prizeId);
+  if (!prize) throw new Error("Premio non trovato");
+  if (patch.name != null) prize.name = patch.name;
+  if (patch.value != null) prize.value = patch.value;
+  if (patch.symbolId !== undefined) prize.symbolId = patch.symbolId != null ? Number(patch.symbolId) : null;
+  if (patch.order != null) prize.order = Number(patch.order);
+  if (patch.forcedTicketNumber !== undefined) {
+    const v = patch.forcedTicketNumber;
+    prize.forcedTicketNumber = (v == null || v === "") ? null : Number(v);
+  }
+  await prize.save();
+  return prize.toObject ? prize.toObject() : prize;
 }
 
 export async function listPrizes(extractionId) {
@@ -846,18 +862,29 @@ export async function drawNextPrize(amongAll = false) {
   const nextPrize = prizes.find((p) => !wonPrizeIds.has(String(p._id)));
   if (!nextPrize) throw new Error("Tutti i premi sono già stati estratti");
 
-  const finalists = Array.isArray(doc?.finalists) ? doc.finalists : [];
-  const sold = await LotteryTicket.find({ extractionId, status: "sold" }).lean();
-  let candidates = sold;
-  if (!amongAll && finalists.length) {
-    const drawnSet2 = new Set(Array.isArray(doc?.drawn) ? doc.drawn : []);
-    const f = sold.filter((t) => (t.symbols || []).every((s) => !drawnSet2.has(s)));
-    if (f.length) candidates = f;
+  let ticket = null;
+  let candidateNumbers = [];
+  // Biglietto forzato a priori: se impostato, vince questo biglietto (anche se non venduto)
+  if (nextPrize.forcedTicketNumber != null) {
+    const forced = await LotteryTicket.findOne({ extractionId, number: Number(nextPrize.forcedTicketNumber) });
+    if (!forced) throw new Error(`Biglietto forzato #${nextPrize.forcedTicketNumber} non trovato`);
+    ticket = forced;
+    candidateNumbers = [ticket.number];
+    await LotteryTicket.updateOne({ _id: ticket._id }, { $set: { status: "winning" } });
+  } else {
+    const finalists = Array.isArray(doc?.finalists) ? doc.finalists : [];
+    const sold = await LotteryTicket.find({ extractionId, status: "sold" }).lean();
+    let candidates = sold;
+    if (!amongAll && finalists.length) {
+      const drawnSet2 = new Set(Array.isArray(doc?.drawn) ? doc.drawn : []);
+      const f = sold.filter((t) => (t.symbols || []).every((s) => !drawnSet2.has(s)));
+      if (f.length) candidates = f;
+    }
+    if (!candidates.length) throw new Error("Nessun biglietto valido rimasto (verifica che i biglietti siano segnati come venduti)");
+    ticket = candidates[Math.floor(Math.random() * candidates.length)];
+    candidateNumbers = candidates.map((c) => c.number);
+    await LotteryTicket.updateOne({ _id: ticket._id }, { $set: { status: "winning" } });
   }
-  if (!candidates.length) throw new Error("Nessun biglietto valido rimasto (verifica che i biglietti siano segnati come venduti)");
-
-  const ticket = candidates[Math.floor(Math.random() * candidates.length)];
-  await LotteryTicket.updateOne({ _id: ticket._id }, { $set: { status: "winning" } });
 
   const event = await LotteryDrawEvent.create({
     sessionId: sess._id,
@@ -866,7 +893,7 @@ export async function drawNextPrize(amongAll = false) {
     ticketId: ticket._id,
     winnerTicketNumber: ticket.number,
     winnerSerial: ticket.serial,
-    candidateTicketNumbers: candidates.map((c) => c.number),
+    candidateTicketNumbers: candidateNumbers,
     prizeId: nextPrize._id
   });
   await LotteryPrizeWinner.create({
@@ -904,24 +931,41 @@ export async function assignPrize(sessionId, prizeId, symbolId) {
   if (!session) throw new Error("Sessione non trovata");
   if (session.closed) throw new Error("Sessione chiusa");
 
-  const soldTickets = await LotteryTicket.find({
-    extractionId: session.extractionId,
-    status: "sold"
-  }).lean();
+  const prize = prizeId ? await LotteryPrize.findById(prizeId).lean() : null;
 
-  const candidates = soldTickets.filter((t) =>
-    (t.symbols || []).includes(Number(symbolId))
-  );
+  let winner = null;
+  let available = [];
+  if (prize && prize.forcedTicketNumber != null) {
+    const forced = await LotteryTicket.findOne({ extractionId: session.extractionId, number: Number(prize.forcedTicketNumber) });
+    if (!forced) throw new Error(`Biglietto forzato #${prize.forcedTicketNumber} non trovato`);
+    // evita di riusare un biglietto già vincente di un altro premio
+    const winners = await LotteryPrizeWinner.find().lean();
+    const winnerTicketIds = new Set(winners.map((w) => String(w.ticketId)));
+    if (winnerTicketIds.has(String(forced._id))) {
+      throw new Error("Biglietto forzato già assegnato a un altro premio");
+    }
+    winner = forced;
+    available = [forced];
+  } else {
+    const soldTickets = await LotteryTicket.find({
+      extractionId: session.extractionId,
+      status: "sold"
+    }).lean();
 
-  const winners = await LotteryPrizeWinner.find().lean();
-  const winnerTicketIds = new Set(winners.map((w) => String(w.ticketId)));
-  const available = candidates.filter((c) => !winnerTicketIds.has(String(c._id)));
+    const candidates = soldTickets.filter((t) =>
+      (t.symbols || []).includes(Number(symbolId))
+    );
 
-  if (available.length === 0) {
-    throw new Error("Nessun biglietto candidato disponibile");
+    const winners = await LotteryPrizeWinner.find().lean();
+    const winnerTicketIds = new Set(winners.map((w) => String(w.ticketId)));
+    available = candidates.filter((c) => !winnerTicketIds.has(String(c._id)));
+
+    if (available.length === 0) {
+      throw new Error("Nessun biglietto candidato disponibile");
+    }
+
+    winner = available[crypto.randomInt(0, available.length)];
   }
-
-  const winner = available[crypto.randomInt(0, available.length)];
 
   const event = await LotteryDrawEvent.create({
     sessionId: session._id,

@@ -44,6 +44,36 @@ export default function Sidebar() {
   const { user, hasRole, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNew, setPwNew] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwMsg, setPwMsg] = useState(null);
+  const [pwErr, setPwErr] = useState(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
+  async function changePassword() {
+    setPwErr(null); setPwMsg(null);
+    if (pwNew !== pwConfirm) { setPwErr("Le password non coincidono"); return; }
+    if (pwNew.length < 4) { setPwErr("Minimo 4 caratteri"); return; }
+    setPwBusy(true);
+    try {
+      const json = await apiRequest("/api/auth/password", {
+        method: "PUT",
+        body: JSON.stringify({ currentPassword: pwCurrent, newPassword: pwNew })
+      });
+      if (json.ok) {
+        setPwMsg("Password aggiornata");
+        setPwCurrent(""); setPwNew(""); setPwConfirm("");
+      } else {
+        setPwErr(json.message || "Errore");
+      }
+    } catch (e) {
+      setPwErr(e?.message || "Errore");
+    } finally {
+      setPwBusy(false);
+    }
+  }
 
   const qs = new URLSearchParams(location.search);
   const activeTab = qs.get("tab");
@@ -64,6 +94,7 @@ export default function Sidebar() {
   }
 
   return (
+    <>
     <aside className="app-sidebar">
       <div className="sidebar-brand">
         <Link to="/" className="navbar-logo">
@@ -151,6 +182,7 @@ export default function Sidebar() {
             <span className="navbar-user" title={user.displayName || user.username}>
               {user.displayName || user.username}
             </span>
+            <button className="navbar-logout" onClick={() => setPwOpen(true)} title="Cambia password">🔑</button>
             <button className="navbar-logout" onClick={handleLogout}>Esci</button>
           </>
         ) : (
@@ -161,5 +193,24 @@ export default function Sidebar() {
         )}
       </div>
     </aside>
+    {pwOpen && (
+      <div className="modal-overlay" onClick={() => setPwOpen(false)}>
+        <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 360, width: "90%" }}>
+          <h3 className="modal-title">Cambia password</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <input type="password" placeholder="Password attuale" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }} />
+            <input type="password" placeholder="Nuova password" value={pwNew} onChange={(e) => setPwNew(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }} />
+            <input type="password" placeholder="Conferma nuova password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #444", background: "#1a1a2e", color: "#fff" }} />
+            {pwErr && <div className="error-text">{pwErr}</div>}
+            {pwMsg && <div className="success-text">{pwMsg}</div>}
+          </div>
+          <div className="modal-actions" style={{ marginTop: 12 }}>
+            <button className="btn-sm btn-ghost" onClick={() => setPwOpen(false)}>Chiudi</button>
+            <button className="btn-sm btn-accent" onClick={changePassword} disabled={pwBusy}>Salva</button>
+          </div>
+        </div>
+      </div>
+    )}
+  </>
   );
 }

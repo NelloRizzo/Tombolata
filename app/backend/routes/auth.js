@@ -42,6 +42,29 @@ router.get("/me", authenticate, async (req, res) => {
   res.json({ ok: true, user: req.user });
 });
 
+// Cambio password dell'utente loggato
+router.put("/password", authenticate, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ ok: false, message: "Password attuale e nuova richieste" });
+    }
+    if (String(newPassword).length < 4) {
+      return res.status(400).json({ ok: false, message: "La nuova password deve avere almeno 4 caratteri" });
+    }
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ ok: false, message: "Utente non trovato" });
+    if (!verifyPassword(currentPassword, user.passwordHash)) {
+      return res.status(401).json({ ok: false, message: "Password attuale non corretta" });
+    }
+    user.passwordHash = hashPassword(newPassword);
+    await user.save();
+    res.json({ ok: true, message: "Password aggiornata" });
+  } catch (e) {
+    res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
 // Lista utenti (solo admin)
 router.get("/users", authenticate, requireRoles("admin"), async (req, res) => {
   try {

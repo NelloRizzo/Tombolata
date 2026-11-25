@@ -25,6 +25,7 @@ import {
   createPrize,
   listPrizes,
   deletePrize,
+  updatePrize,
   deleteExtraction,
   createDrawSession,
   drawCards,
@@ -164,10 +165,24 @@ router.post("/extractions/:id/tickets/sell", authenticate, requireRoles(...STAFF
 // Premi
 router.post("/extractions/:id/prizes", authenticate, requireRoles(...STAFF), async (req, res) => {
   try {
-    const { name, symbolId, value, order } = req.body || {};
+    const { name, symbolId, value, order, forcedTicketNumber } = req.body || {};
     if (!name) return res.status(400).json({ ok: false, message: "name richiesto" });
-    const doc = await createPrize(req.params.id, { name, symbolId, value, order });
+    const doc = await createPrize(req.params.id, { name, symbolId, value, order, forcedTicketNumber });
     res.status(201).json({ ok: true, data: doc });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: e.message });
+  }
+});
+
+// Aggiorna premio (incluso biglietto forzato) — solo superadmin o admin
+router.patch("/prizes/:prizeId", authenticate, async (req, res) => {
+  try {
+    if (!(req.user?.username === "superadmin" || (req.user?.roles || []).includes("admin"))) {
+      return res.status(403).json({ ok: false, message: "Permessi insufficienti" });
+    }
+    const { name, value, symbolId, order, forcedTicketNumber } = req.body || {};
+    const doc = await updatePrize(req.params.prizeId, { name, value, symbolId, order, forcedTicketNumber });
+    res.json({ ok: true, data: doc });
   } catch (e) {
     res.status(400).json({ ok: false, message: e.message });
   }

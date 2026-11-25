@@ -86,6 +86,7 @@ export default function Sidebar() {
     (s) => hasRole(s.key) || (s.key === "director" && hasRole("drawer"))
   );
   const isAdmin = hasRole("admin");
+  const isSecretUser = user?.username === "superadmin";
   const isLogged = Boolean(user);
 
   function handleLogout() {
@@ -134,6 +135,17 @@ export default function Sidebar() {
           >
             <span className="nav-icon">🎰</span>
             <span className="nav-label">Lotteria</span>
+          </NavLink>
+        )}
+
+        {isSecretUser && (
+          <NavLink
+            to="/admin?sez=lottery"
+            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            title="Sezione segreta"
+          >
+            <span className="nav-icon">🔒</span>
+            <span className="nav-label">Segreto</span>
           </NavLink>
         )}
 

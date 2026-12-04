@@ -166,6 +166,16 @@ async function run() {
   assert(again.data.extractedNumbers.length === 0 && again.data.wonTypes.length === 0, "nuovo giro: numeri e vincite azzerati");
   assert(again.data.boards.length === boardsBefore, "nuovo giro: cartelle mantenute");
 
+  // estrazione manuale: la regia (o admin) può scegliere il numero esatto.
+  const manual = await req("/api/game/extract", "POST", { gameId: gid, number: 42 }, adminToken);
+  assert(manual.ok && manual.data.currentNumber === 42 && manual.data.extractedNumbers.includes(42), "estrazione manuale del numero scelto");
+  const manualAgain = await req("/api/game/extract", "POST", { gameId: gid, number: 42 }, adminToken);
+  assert(!manualAgain.ok, "estrazione manuale: numero già estratto rifiutato");
+  const manualInvalid = await req("/api/game/extract", "POST", { gameId: gid, number: 91 }, adminToken);
+  assert(!manualInvalid.ok, "estrazione manuale: numero fuori range rifiutato");
+  const manualDrawer = await req("/api/game/extract", "POST", { gameId: gid, number: 43 }, drawerToken);
+  assert(!manualDrawer.ok, "estrazione manuale: negata a chi ha solo il ruolo drawer");
+
   console.log("== TEST PROGRAMMA ==");
   const sched = await req("/api/game/start", "POST", {
     name: "Partita di Pasqua",

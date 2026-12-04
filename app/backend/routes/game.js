@@ -160,7 +160,14 @@ router.delete("/:id/assignments/:userId", authenticate, requireRoles("admin"), a
 router.post("/extract", authenticate, requireRoles("drawer", "director", "admin"), async (req, res) => {
   try {
     const gameId = resolveGameId(req);
-    const { game, newWins } = await extractNumber(gameId);
+    const manualNumber = req.body?.number;
+    const isManual = manualNumber !== undefined && manualNumber !== null && manualNumber !== "";
+    // L'estrazione di un numero specifico è riservata alla regia: chi ha solo
+    // il ruolo "drawer" può continuare a estrarre solo in modo casuale.
+    if (isManual && !req.user.roles.includes("admin") && !req.user.roles.includes("director")) {
+      return res.status(403).json({ ok: false, message: "Solo il regista può estrarre un numero scelto manualmente" });
+    }
+    const { game, newWins } = await extractNumber(gameId, isManual ? manualNumber : null);
     broadcastToClients(req.app.get("wss"), "game:update", game, gameId);
     if (newWins && newWins.length > 0) {
       broadcastToClients(req.app.get("wss"), "game:win", newWins, gameId);

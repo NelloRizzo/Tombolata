@@ -42,6 +42,7 @@ export default function DirectorPanel({ ws, gameId }) {
   const [prevStack, setPrevStack] = useState([]);
   const [confirmClaim, setConfirmClaim] = useState(false);
   const [extracting, setExtracting] = useState(false);
+  const [manualNumber, setManualNumber] = useState("");
 
   const ref = gameId || game?._id || null;
   const bodyRef = (extra = {}) => JSON.stringify({ ...extra, ...(ref ? { gameId: ref } : {}) });
@@ -49,6 +50,9 @@ export default function DirectorPanel({ ws, gameId }) {
   // Un utente con solo il ruolo "drawer" (non director) vede in Regia solo la
   // sezione Estrazione.
   const drawerOnly = hasRole("drawer") && !hasRole("director") && !hasRole("admin");
+  // L'estrazione di un numero scelto è riservata alla regia.
+  const canExtractManual = hasRole("director") || hasRole("admin");
+  const allExtracted = (game?.extractedNumbers?.length || 0) >= 90;
 
   // Un trigger è manuale solo se ha fase "always" E nessuna condizione; in ogni
   // altro caso (fase ≠ always o condizione presente) è automatico.
@@ -69,6 +73,32 @@ export default function DirectorPanel({ ws, gameId }) {
       playExtract();
     } catch (e) {
       setError(e.message);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  async function extractManual(event) {
+    event.preventDefault();
+    if (!game) return;
+    const number = Number(manualNumber);
+    if (!Number.isInteger(number) || number < 1 || number > 90) {
+      setError("Scegli un numero intero da 1 a 90.");
+      playWrong();
+      return;
+    }
+    setExtracting(true);
+    setError(null);
+    try {
+      await apiRequest("/api/game/extract", {
+        method: "POST",
+        body: JSON.stringify({ ...(ref ? { gameId: ref } : {}), number })
+      });
+      playExtract();
+      setManualNumber("");
+    } catch (e) {
+      setError(e.message);
+      playWrong();
     } finally {
       setExtracting(false);
     }
@@ -193,10 +223,36 @@ export default function DirectorPanel({ ws, gameId }) {
             <button
               className="btn-extract"
               onClick={extract}
-              disabled={!game || extracting || (game && game.extractedNumbers.length >= 90)}
+              disabled={!game || extracting || allExtracted}
             >
               {extracting ? "Estrazione..." : "Estrai numero"}
             </button>
+            {canExtractManual && (
+              <form className="manual-extract" onSubmit={extractManual}>
+                <label htmlFor="manual-number">Estrazione manuale</label>
+                <div className="manual-extract-row">
+                  <input
+                    id="manual-number"
+                    type="number"
+                    min="1"
+                    max="90"
+                    inputMode="numeric"
+                    placeholder="n. 1–90"
+                    value={manualNumber}
+                    onChange={(e) => setManualNumber(e.target.value)}
+                    disabled={!game || extracting || allExtracted}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-sm btn-accent"
+                    disabled={!game || extracting || !manualNumber || allExtracted}
+                  >
+                    Estrai scelto
+                  </button>
+                </div>
+                <span className="manual-extract-hint">Scegli il numero da estrarre</span>
+              </form>
+            )}
             <div className="draw-list-scroll">
               <ExtractedNumbers numbers={game?.extractedNumbers || []} last={game?.currentNumber} />
             </div>

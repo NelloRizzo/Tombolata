@@ -396,6 +396,42 @@ h3 {
 .draw-simple-controls .btn-extract {
   align-self: flex-start;
 }
+.manual-extract {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.manual-extract label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.manual-extract-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.manual-extract-row input {
+  width: 90px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  color: var(--text);
+  background: #1a1a2e;
+  border: 1px solid #3a3a5a;
+  border-radius: 8px;
+}
+.manual-extract-row input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.manual-extract-row .btn-sm {
+  flex: 1;
+}
+.manual-extract-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
 .draw-list-scroll {
   flex: 1;
   min-height: 0;

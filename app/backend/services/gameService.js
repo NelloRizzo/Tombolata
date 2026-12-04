@@ -229,7 +229,10 @@ export async function removeBoardsByCards(gameId, cardIds = []) {
   return { game, summary: { removed } };
 }
 
-export async function extractNumber(gameId) {
+// Estrae un numero. Se `forcedNumber` è valorizzato, estrae quel numero
+// specifico (estrazione manuale dalla regia); altrimenti ne sceglie uno a caso
+// tra quelli ancora in gioco.
+export async function extractNumber(gameId, forcedNumber = null) {
   const target = gameId || (await getActiveGame())?._id;
   const game = target ? await Game.findById(target) : null;
   if (!game) throw new Error("Nessuna partita attiva. Creane una prima di estrarre.");
@@ -238,13 +241,24 @@ export async function extractNumber(gameId) {
     throw new Error("Tutti i 90 numeri sono già stati estratti.");
   }
 
-  const remaining = [];
-  for (let i = 1; i <= 90; i++) {
-    if (!game.extractedNumbers.includes(i)) remaining.push(i);
+  let number;
+  const isManual = forcedNumber !== undefined && forcedNumber !== null && forcedNumber !== "";
+  if (isManual) {
+    number = Number(forcedNumber);
+    if (!Number.isInteger(number) || number < 1 || number > 90) {
+      throw new Error("Numero non valido: scegli un numero intero da 1 a 90.");
+    }
+    if (game.extractedNumbers.includes(number)) {
+      throw new Error(`Il numero ${number} è già stato estratto.`);
+    }
+  } else {
+    const remaining = [];
+    for (let i = 1; i <= 90; i++) {
+      if (!game.extractedNumbers.includes(i)) remaining.push(i);
+    }
+    const index = Math.floor(Math.random() * remaining.length);
+    number = remaining[index];
   }
-
-  const index = Math.floor(Math.random() * remaining.length);
-  const number = remaining[index];
 
   game.extractedNumbers.push(number);
   game.currentNumber = number;

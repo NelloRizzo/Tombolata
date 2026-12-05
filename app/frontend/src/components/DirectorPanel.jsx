@@ -11,6 +11,7 @@ import AnagramPanel from "./AnagramPanel.jsx";
 import IntruderPanel from "./IntruderPanel.jsx";
 import CategoriesPanel from "./CategoriesPanel.jsx";
 import Collapsible from "./Collapsible.jsx";
+import TombolaAlert from "./TombolaAlert.jsx";
 import { playWrong, playExtract, playWin, playTombola } from "../utils/audio.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -212,6 +213,7 @@ export default function DirectorPanel({ ws, gameId }) {
       {error && <div className="error-banner">{error}</div>}
 
       <aside className="director-extract-col">
+        <TombolaAlert game={game} />
         <div className="panel-block">
           <div className="panel-title">
             <h2>Estrazione</h2>

@@ -473,6 +473,76 @@ h3 {
   min-width: 0;
 }
 
+/* ---------- Alert "tombola vicina" (console regia) ---------- */
+.tombola-alert {
+  flex-shrink: 0;
+  max-height: 38vh;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gold);
+  background: rgba(255, 215, 0, 0.08);
+}
+.tombola-alert.ok {
+  border-color: rgba(46, 125, 50, 0.6);
+  background: rgba(46, 125, 50, 0.12);
+}
+.tombola-alert.warn {
+  border-color: var(--gold);
+  background: rgba(198, 40, 40, 0.18);
+  box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.ta-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.ta-title {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+}
+.tombola-alert.ok .ta-title {
+  color: #7ee08a;
+}
+.ta-count,
+.ta-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ta-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.ta-item.ta-tombola {
+  background: rgba(46, 125, 50, 0.35);
+  border: 1px solid var(--bright-green);
+}
+.ta-name {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.ta-miss {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.ta-item.ta-tombola .ta-miss {
+  color: #7ee08a;
+  font-weight: 800;
+}
+
 .console-grid {
   display: flex;
   gap: 24px;

@@ -60,3 +60,9 @@ export function boardWinState(board, extracted) {
   }
   return { type: null, winning: new Set(), matched: matched.length, total: all.length };
 }
+
+// Numeri di una cartella NON ancora estratti (quelli che mancano alla tombola).
+export function boardMissingNumbers(board, extracted) {
+  const extractedSet = new Set(extracted || []);
+  return (board.rows || []).flat().filter((n) => n != null && !extractedSet.has(n));
+}

@@ -7,3 +7,7 @@
 
 # File locali
 *.psd
+export.zip
+export/mongo-tombolata.archive.gz
+export/tombolata-images.tar
+export/uploads_data.tar.gz

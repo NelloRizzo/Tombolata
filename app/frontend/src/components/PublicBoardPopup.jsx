@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../api.js";
 import { mediaUrl } from "../utils/media.js";
-import { preloadedVideoUrl } from "../utils/videoPreloader.js";
+import {
+  preloadVideo,
+  preloadedVideoUrl,
+  subscribeVideoPreload,
+  videoPreloadStatus
+} from "../utils/videoPreloader.js";
 
 const EXIT_MS = 700;
 
@@ -86,7 +91,49 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
       setSrc("");
       return;
     }
-    setSrc(preloadedVideoUrl(video.source) || mediaUrl(video.source));
+
+    const abs = mediaUrl(video.source);
+    const blob = preloadedVideoUrl(video.source);
+    if (blob) {
+      setSrc(blob);
+      return;
+    }
+
+    const st = videoPreloadStatus(video.source);
+    if (st.status === "error") {
+      setSrc(abs);
+      return;
+    }
+
+    // Loading o idle: aspetta/avvia il precaricamento e usa il Blob.
+    // Evita il doppio download (fetch del preload + <video src>) che bloccava
+    // la riproduzione su board/monitor.
+    setSrc("");
+    setBuffering(true);
+    let cancelled = false;
+    if (st.status === "idle") {
+      preloadVideo(video.source).catch(() => {});
+    }
+    const unsub = subscribeVideoPreload(() => {
+      if (cancelled) return;
+      const b = preloadedVideoUrl(video.source);
+      if (b) {
+        setSrc(b);
+        setBuffering(false);
+        unsub();
+        return;
+      }
+      const cur = videoPreloadStatus(video.source);
+      if (cur.status === "error") {
+        setSrc(abs);
+        setBuffering(false);
+        unsub();
+      }
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
@@ -119,22 +166,29 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
         {new Date(clockMs).toISOString().substr(11, 8)}
       </div>
       {video ? (
-        <video
-          key={videoId}
-          className="overlay-video"
-          src={src}
-          autoPlay
-          playsInline
-          preload="auto"
-          controls={false}
-          muted={false}
-          onEnded={handleEnded}
-          onError={handleError}
-          onWaiting={() => setBuffering(true)}
-          onStalled={() => setBuffering(true)}
-          onPlaying={() => setBuffering(false)}
-          onCanPlay={() => setBuffering(false)}
-        />
+        src ? (
+          <video
+            key={videoId}
+            className="overlay-video"
+            src={src}
+            autoPlay
+            playsInline
+            preload="auto"
+            controls={false}
+            muted={false}
+            onEnded={handleEnded}
+            onError={handleError}
+            onWaiting={() => setBuffering(true)}
+            onStalled={() => setBuffering(true)}
+            onPlaying={() => setBuffering(false)}
+            onCanPlay={() => setBuffering(false)}
+          />
+        ) : (
+          <div className="overlay-placeholder">
+            <h1>{data?.player?.videoName || "In riproduzione"}</h1>
+            <p className="overlay-sub">Preparazione video…</p>
+          </div>
+        )
       ) : (
         <div className="overlay-placeholder">
           <h1>{data?.player?.videoName || "In riproduzione"}</h1>

@@ -140,6 +140,7 @@ router.post("/stop", authenticate, requireRoles("admin", "director", "video"), a
   try {
     const gameId = resolveGameId(req);
     const narration = await stopPlayer(gameId);
+    await narration.save();
     await broadcastToClients(req.app.get("wss"), "narration:update", narration, gameId);
     stopClock(gameId);
     res.json({ ok: true, data: narration });

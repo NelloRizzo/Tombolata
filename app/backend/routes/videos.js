@@ -108,6 +108,13 @@ router.post("/:id/play", authenticate, requireRoles("admin", "director", "video"
 
     const gameId = resolveGameId(req);
     const narration = await getNarrationForGame(gameId);
+    // Blocca un nuovo avvio se c'è già un video in riproduzione/pausa.
+    if (narration.overlayActive && ["playing", "paused"].includes(narration.player?.status)) {
+      return res.status(409).json({
+        ok: false,
+        message: "C'è già un video in riproduzione. Fermalo prima di avviarne un altro."
+      });
+    }
     narration.player = {
       status: "playing",
       videoId: video._id.toString(),

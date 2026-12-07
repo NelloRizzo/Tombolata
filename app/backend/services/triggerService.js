@@ -114,10 +114,21 @@ export async function fireManual(triggerId, gameId) {
 }
 
 export async function fireTrigger(trigger, meta = {}, gameId) {
+  const narration = await getNarrationForGame(gameId);
+
+  // Durante la riproduzione di un video non deve essere possibile avviarne
+  // un altro (né da trigger né manuale): si ignora l'attivazione.
+  if (
+    trigger.actionType === "video" &&
+    narration.overlayActive &&
+    ["playing", "paused"].includes(narration.player?.status)
+  ) {
+    return { blocked: true, reason: "player-busy" };
+  }
+
   trigger.fired += 1;
   trigger.lastFiredAt = new Date();
 
-  const narration = await getNarrationForGame(gameId);
   const event = {
     id: trigger._id.toString(),
     name: trigger.name,

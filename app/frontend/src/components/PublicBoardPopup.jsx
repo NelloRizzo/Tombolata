@@ -41,7 +41,10 @@ function EffectsLayer({ effects }) {
 }
 
 export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
-  const playing = narration?.overlayActive && narration?.player?.status === "playing";
+  const active = Boolean(
+    narration?.overlayActive && ["playing", "paused", "ended"].includes(narration?.player?.status)
+  );
+  const playing = active && narration?.player?.status === "playing";
 
   const [lastNarration, setLastNarration] = useState(null);
   const [leaving, setLeaving] = useState(false);
@@ -61,25 +64,25 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
   }, [videos]);
 
   useEffect(() => {
-    if (playing) setLastNarration(narration);
-  }, [playing, narration]);
+    if (active) setLastNarration(narration);
+  }, [active, narration]);
 
   useEffect(() => {
-    if (playing) {
+    if (active) {
       setMounted(true);
       setLeaving(false);
     }
-  }, [playing]);
+  }, [active]);
 
   useEffect(() => {
-    if (!playing && mounted) {
+    if (!active && mounted) {
       setLeaving(true);
       const t = setTimeout(() => setMounted(false), EXIT_MS);
       return () => clearTimeout(t);
     }
-  }, [playing, mounted]);
+  }, [active, mounted]);
 
-  const data = playing ? narration : lastNarration;
+  const data = active ? narration : lastNarration;
   const video = data?.player?.videoId ? videoMap[data.player.videoId] : null;
   const videoId = video?._id || null;
 
@@ -140,7 +143,7 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
-  if (!mounted && !playing) return null;
+  if (!mounted && !active) return null;
 
   function handleEnded() {
     const body = {};

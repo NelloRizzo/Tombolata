@@ -116,26 +116,6 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
-  if (!mounted && !active) return null;
-
-  function handleEnded() {
-    const body = {};
-    if (video) body.autoCloseOnEnd = video.autoCloseOnEnd;
-    body.gameId = data?.gameId || gameId || null;
-    apiRequest("/api/videos/ended", {
-      method: "POST",
-      body: JSON.stringify(body)
-    }).catch(() => {});
-  }
-
-  function handleError() {
-    // Blob non riproducibile (codec, memoria...) o URL diretto: riprova una
-    // sola volta con la sorgente originale.
-    if (!video || rawTriedRef.current) return;
-    rawTriedRef.current = true;
-    setSrc(mediaUrl(video.source));
-  }
-
   async function tryPlay() {
     const el = videoRef.current;
     if (!el) return;
@@ -160,6 +140,26 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
     if (src) tryPlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
+
+  if (!mounted && !active) return null;
+
+  function handleEnded() {
+    const body = {};
+    if (video) body.autoCloseOnEnd = video.autoCloseOnEnd;
+    body.gameId = data?.gameId || gameId || null;
+    apiRequest("/api/videos/ended", {
+      method: "POST",
+      body: JSON.stringify(body)
+    }).catch(() => {});
+  }
+
+  function handleError() {
+    // Blob non riproducibile (codec, memoria...) o URL diretto: riprova una
+    // sola volta con la sorgente originale.
+    if (!video || rawTriedRef.current) return;
+    rawTriedRef.current = true;
+    setSrc(mediaUrl(video.source));
+  }
 
   const clockMs = data?.player?.clockMs || 0;
 

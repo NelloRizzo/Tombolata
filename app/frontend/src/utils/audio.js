@@ -3,6 +3,31 @@ import { mediaUrl } from "./media.js";
 
 let ctx = null;
 let enabled = true;
+let unlocked = false;
+
+// Il browser blocca AudioContext finché non c'è un gesto utente.
+// Sblocchiamo al primo pointer/keydown/touchstart per evitare warning e
+// per poter riprodurre i suoni dopo l'interazione.
+function unlockAudio() {
+  if (unlocked || typeof window === "undefined") return;
+  unlocked = true;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      if (!ctx) ctx = new Ctx();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    }
+  } catch {}
+  window.removeEventListener("pointerdown", unlockAudio);
+  window.removeEventListener("keydown", unlockAudio);
+  window.removeEventListener("touchstart", unlockAudio);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", unlockAudio);
+  window.addEventListener("keydown", unlockAudio);
+  window.addEventListener("touchstart", unlockAudio);
+}
 
 // Effetti sonori: file audio in public/sounds (win/, lost/). playWin/playWrong
 // prelevano a caso uno dei file della rispettiva cartella, con fallback al
@@ -57,10 +82,13 @@ async function playRandomFile(files) {
 }
 
 function getCtx() {
+  if (!unlocked) return null;
   if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { ctx = new Ctx(); } catch { return null; }
   }
-  if (ctx.state === "suspended") ctx.resume();
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -74,6 +102,7 @@ export function isSoundEnabled() {
 
 function tone(freq, start, duration, type = "sine", gainVal = 0.2) {
   const c = getCtx();
+  if (!c) return;
   const osc = c.createOscillator();
   const gain = c.createGain();
   osc.type = type;

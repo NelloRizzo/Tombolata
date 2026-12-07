@@ -175,8 +175,6 @@ export default function PublicBoardPopup({ narration, gameId, videos = [], audio
     }
   }
 
-  const clockMs = data?.player?.clockMs || 0;
-
   return (
     <div
       className={`public-overlay ${leaving ? "leaving" : "entering"}`}
@@ -184,9 +182,7 @@ export default function PublicBoardPopup({ narration, gameId, videos = [], audio
       onKeyDown={unlockAudioOnGesture}
     >
       <EffectsLayer effects={video?.effects || []} />
-      <div className="overlay-clock">
-        {new Date(clockMs).toISOString().substr(11, 8)}
-      </div>
+
       {video ? (
         src ? (
           <>

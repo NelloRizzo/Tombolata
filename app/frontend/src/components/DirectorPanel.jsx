@@ -317,14 +317,22 @@ export default function DirectorPanel({ ws, gameId }) {
           <h2>Video disponibili</h2>
           <div className="video-list">
             {videos.length === 0 && <p className="empty">Nessun video configurato</p>}
-            {videos.map((v) => (
-              <div className="video-item" key={v._id}>
-                <span className="video-name">{v.name}</span>
-                <button className="btn-sm btn-accent" onClick={() => playVideo(v._id)}>
-                  Riproduci
-                </button>
-              </div>
-            ))}
+            {videos.map((v) => {
+              const playerBusy = narration?.overlayActive || ["playing", "paused", "loading"].includes(narration?.player?.status);
+              return (
+                <div className="video-item" key={v._id}>
+                  <span className="video-name">{v.name}</span>
+                  <button
+                    className="btn-sm btn-accent"
+                    onClick={() => playVideo(v._id)}
+                    disabled={playerBusy}
+                    title={playerBusy ? "Ferma il video in riproduzione prima di avviarne un altro" : "Riproduci"}
+                  >
+                    Riproduci
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
         </div>

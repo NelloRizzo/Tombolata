@@ -1,4 +1,5 @@
 import { WIN_FILES, LOST_FILES } from "../soundFiles.js";
+import { mediaUrl } from "./media.js";
 
 let ctx = null;
 let enabled = true;
@@ -131,7 +132,7 @@ export async function playWrong() {
 export function playSound(sound) {
   if (!enabled || !sound) return;
   if (sound.kind === "file" && sound.fileUrl) {
-    playAudio(sound.fileUrl);
+    playAudio(mediaUrl(sound.fileUrl));
     return;
   }
   const notes = sound.notes || [];

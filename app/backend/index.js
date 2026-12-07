@@ -39,7 +39,16 @@ const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json({ limit: "30mb" }));
-app.use("/uploads", express.static(UPLOAD_DIR));
+app.use(
+  "/uploads",
+  express.static(UPLOAD_DIR, {
+    // I nomi dei file caricati sono univoci (timestamp + random): possiamo
+    // lasciarli in cache al browser a lungo. Serve a evitare ri-scaricamenti
+    // durante la proiezione.
+    maxAge: "365d",
+    immutable: true
+  })
+);
 app.use("/lottery-assets", express.static(join(__dirname, "assets")));
 
 app.get("/", (req, res) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 
 import { useWebSocket } from "../hooks/useWebSocket.js";
+import useVideoPreload from "../hooks/useVideoPreload.js";
 import { apiRequest } from "../api.js";
 import NumberGrid from "./NumberGrid.jsx";
 import ExtractedNumbers from "./ExtractedNumbers.jsx";
@@ -10,6 +11,13 @@ import PublicBoardPopup from "./PublicBoardPopup.jsx";
 import MinigameOverlay from "./MinigameOverlay.jsx";
 import LotteryOverlay from "./LotteryOverlay.jsx";
 import { playExtract, playWin, playTombola } from "../utils/audio.js";
+
+// Dimensione leggibile per il badge di precaricamento.
+function formatMb(bytes) {
+  const mb = (bytes || 0) / (1024 * 1024);
+  if (mb < 1) return "<1 MB";
+  return `${Math.round(mb)} MB`;
+}
 
 // Vista tabellone riutilizzabile.
 // - showChrome=true: mostra l'header di stato (Board pubblico).
@@ -22,6 +30,7 @@ export default function BoardView({ showChrome = true, gameId = null }) {
   const [lastWin, setLastWin] = useState(null);
   const [minigame, setMinigame] = useState(null);
   const [lottery, setLottery] = useState(null);
+  const [videos, setVideos] = useState([]);
 
   // Ripristina lo stato lotteria al montaggio (es. dopo refresh della pagina)
   useEffect(() => {
@@ -33,6 +42,34 @@ export default function BoardView({ showChrome = true, gameId = null }) {
     })();
   }, []);
   const prevNumberRef = useRef(null);
+
+  // Lista video della partita attiva: serve sia al player sia al precaricamento.
+  // Il tabellone pubblico non ha gameId: il doc narrazione lo fornisce appena
+  // arriva lo stato, così si recuperano anche i video dedicati alla partita.
+  const videoGameId = narration?.gameId || gameId;
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const qs = videoGameId ? `?gameId=${encodeURIComponent(videoGameId)}` : "";
+        const json = await apiRequest(`/api/videos${qs}`);
+        if (!cancelled && json.ok) {
+          setVideos(json.data.filter((v) => v.active !== false && v.source));
+        }
+      } catch (e) {
+        // lista vuota: il player userà comunque l'URL diretto del video
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [videoGameId]);
+
+  // Precarica in memoria i video appena il tabellone si apre: quando il trigger
+  // li manda in onda non c'è più nulla da scaricare e la riproduzione non si
+  // blocca a bufferizzare.
+  const preload = useVideoPreload(videos.map((v) => v.source));
+  const preloadPending = preload.total > 0 && preload.ready < preload.total;
 
   const gameMatches = (item) => {
     if (!item) return false;
@@ -151,7 +188,19 @@ export default function BoardView({ showChrome = true, gameId = null }) {
 
       {showChrome && lastWin && <WinNotification win={lastWin} />}
 
-      <PublicBoardPopup narration={narration} gameId={gameId} />
+      {preloadPending && (
+        <div className={`media-warmup ${preload.errors > 0 ? "has-error" : ""}`}>
+          <span className="media-warmup-dot" />
+          <span>
+            Video pronti {preload.ready}/{preload.total}
+            {preload.totalBytes > 0 &&
+              ` · ${formatMb(preload.loadedBytes)} di ${formatMb(preload.totalBytes)}`}
+            {preload.errors > 0 && ` · ${preload.errors} in riproduzione diretta`}
+          </span>
+        </div>
+      )}
+
+      <PublicBoardPopup narration={narration} gameId={gameId} videos={videos} />
       <MinigameOverlay minigame={minigame} />
       <LotteryOverlay lottery={lottery} />
     </div>

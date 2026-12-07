@@ -133,6 +133,12 @@ export default function VideoPanel({ ws, gameId }) {
           </button>
         </div>
 
+        <p className="panel-note">
+          I filmati vengono precaricati in automatico dalla pagina Tabellone/Monitor.
+          Apri quella pagina sul PC della proiezione qualche minuto prima
+          dell'inizio: il badge in basso a sinistra mostra l'avanzamento.
+        </p>
+
         {showAdd && (
           <div className="admin-form video-add-form">
             <input

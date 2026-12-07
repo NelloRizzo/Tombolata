@@ -1466,6 +1466,12 @@ h3 {
   justify-content: space-between;
   gap: 10px;
 }
+.panel-note {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
 .sound-add-form { margin-top: 12px; margin-bottom: 4px; }
 
 .sound-grid {
@@ -1595,6 +1601,68 @@ h3 {
   padding: 40px;
 }
 .overlay-placeholder h1 { font-size: 3rem; }
+
+/* Badge di precaricamento video (tabellone/monitor) */
+.media-warmup {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(8, 16, 36, 0.85);
+  border: 1px solid rgba(247, 201, 72, 0.45);
+  color: var(--gold);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+.media-warmup.has-error {
+  border-color: rgba(224, 90, 90, 0.7);
+  color: #ffb3b3;
+}
+.media-warmup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: warmupPulse 1.2s ease-in-out infinite;
+}
+.media-warmup.has-error .media-warmup-dot {
+  animation: none;
+}
+@keyframes warmupPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* Indicatore di buffering del player (dovrebbe restare quasi sempre nascosto
+   grazie al precaricamento) */
+.overlay-buffering {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.8rem;
+}
+.overlay-buffering-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: warmupPulse 1s ease-in-out infinite;
+}
 
 /* ---------- Effects layer ---------- */
 .effects-layer {

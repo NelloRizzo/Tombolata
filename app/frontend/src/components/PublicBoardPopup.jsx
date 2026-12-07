@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../api.js";
+import { mediaUrl } from "../utils/media.js";
+import { preloadedVideoUrl } from "../utils/videoPreloader.js";
 
 const EXIT_MS = 700;
 
@@ -33,14 +35,23 @@ function EffectsLayer({ effects }) {
   );
 }
 
-export default function PublicBoardPopup({ narration, gameId }) {
-  const [videoMap, setVideoMap] = useState({});
+export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
   const playing = narration?.overlayActive && narration?.player?.status === "playing";
-  const videoGameId = narration?.gameId || gameId;
 
   const [lastNarration, setLastNarration] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [src, setSrc] = useState("");
+  const rawTriedRef = useRef(false);
+
+  const videoMap = useMemo(() => {
+    const map = {};
+    (videos || []).forEach((v) => {
+      map[v._id] = v;
+    });
+    return map;
+  }, [videos]);
 
   useEffect(() => {
     if (playing) setLastNarration(narration);
@@ -61,30 +72,25 @@ export default function PublicBoardPopup({ narration, gameId }) {
     }
   }, [playing, mounted]);
 
-  useEffect(() => {
-    if (!playing) return;
-    // Il video in riproduzione appartiene alla narrazione (spesso per-partita);
-    // con tabellone pubblico il prop gameId è null, quindi usiamo il gameId del
-    // doc narrazione per includere nella lista anche i video dedicati alla partita.
-    (async () => {
-      try {
-        const qs = videoGameId ? `?gameId=${encodeURIComponent(videoGameId)}` : "";
-        const json = await apiRequest(`/api/videos${qs}`);
-        if (json.ok) {
-          const map = {};
-          json.data.forEach((v) => (map[v._id] = v));
-          setVideoMap(map);
-        }
-      } catch (e) {
-        // ignora
-      }
-    })();
-  }, [playing, videoGameId]);
-
-  if (!mounted && !playing) return null;
-
   const data = playing ? narration : lastNarration;
   const video = data?.player?.videoId ? videoMap[data.player.videoId] : null;
+  const videoId = video?._id || null;
+
+  // Cambio video: azzera gli stati di ripiego/buffering del video precedente.
+  // La sorgente viene "congelata" all'avvio: se il precaricamento termina
+  // mentre il video sta già andando, non deve cambiare src a metà riproduzione.
+  useEffect(() => {
+    rawTriedRef.current = false;
+    setBuffering(false);
+    if (!video) {
+      setSrc("");
+      return;
+    }
+    setSrc(preloadedVideoUrl(video.source) || mediaUrl(video.source));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoId]);
+
+  if (!mounted && !playing) return null;
 
   function handleEnded() {
     const body = {};
@@ -94,6 +100,14 @@ export default function PublicBoardPopup({ narration, gameId }) {
       method: "POST",
       body: JSON.stringify(body)
     }).catch(() => {});
+  }
+
+  function handleError() {
+    // Blob non riproducibile (codec, memoria...) o URL diretto: riprova una
+    // sola volta con la sorgente originale.
+    if (!video || rawTriedRef.current) return;
+    rawTriedRef.current = true;
+    setSrc(mediaUrl(video.source));
   }
 
   const clockMs = data?.player?.clockMs || 0;
@@ -106,17 +120,30 @@ export default function PublicBoardPopup({ narration, gameId }) {
       </div>
       {video ? (
         <video
+          key={videoId}
           className="overlay-video"
-          src={video.source}
+          src={src}
           autoPlay
           playsInline
+          preload="auto"
           controls={false}
           muted={false}
           onEnded={handleEnded}
+          onError={handleError}
+          onWaiting={() => setBuffering(true)}
+          onStalled={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
+          onCanPlay={() => setBuffering(false)}
         />
       ) : (
         <div className="overlay-placeholder">
           <h1>{data?.player?.videoName || "In riproduzione"}</h1>
+        </div>
+      )}
+      {buffering && video && (
+        <div className="overlay-buffering">
+          <span className="overlay-buffering-dot" />
+          Caricamento video…
         </div>
       )}
     </div>

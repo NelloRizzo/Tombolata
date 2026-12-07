@@ -2823,3 +2823,28 @@ h3 {
   font-style: italic;
   border-style: dashed;
 }
+
+.overlay-sub {
+  margin-top: 10px;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.75);
+}
+
+.overlay-unmute {
+  position: absolute;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 14px 24px;
+  border-radius: 999px;
+  border: 2px solid rgba(247, 201, 72, 0.8);
+  background: rgba(8, 16, 36, 0.88);
+  color: #f7c948;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.overlay-unmute:hover {
+  background: rgba(247, 201, 72, 0.18);
+}

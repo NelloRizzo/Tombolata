@@ -47,8 +47,10 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
   const [leaving, setLeaving] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [buffering, setBuffering] = useState(false);
+  const [needsGesture, setNeedsGesture] = useState(false);
   const [src, setSrc] = useState("");
   const rawTriedRef = useRef(false);
+  const videoRef = useRef(null);
 
   const videoMap = useMemo(() => {
     const map = {};
@@ -87,6 +89,7 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
   useEffect(() => {
     rawTriedRef.current = false;
     setBuffering(false);
+    setNeedsGesture(false);
     if (!video) {
       setSrc("");
       return;
@@ -157,6 +160,31 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
     setSrc(mediaUrl(video.source));
   }
 
+  async function tryPlay() {
+    const el = videoRef.current;
+    if (!el) return;
+    try {
+      el.muted = false;
+      await el.play();
+      setNeedsGesture(false);
+    } catch (e) {
+      // Autoplay con audio bloccato dal browser: avvia muto e chiedi un gesto
+      // per riattivare l'audio (altrimenti lo schermo resta nero/fermo).
+      try {
+        el.muted = true;
+        await el.play();
+        setNeedsGesture(true);
+      } catch {
+        setNeedsGesture(true);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (src) tryPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
   const clockMs = data?.player?.clockMs || 0;
 
   return (
@@ -167,22 +195,44 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
       </div>
       {video ? (
         src ? (
-          <video
-            key={videoId}
-            className="overlay-video"
-            src={src}
-            autoPlay
-            playsInline
-            preload="auto"
-            controls={false}
-            muted={false}
-            onEnded={handleEnded}
-            onError={handleError}
-            onWaiting={() => setBuffering(true)}
-            onStalled={() => setBuffering(true)}
-            onPlaying={() => setBuffering(false)}
-            onCanPlay={() => setBuffering(false)}
-          />
+          <>
+            <video
+              key={videoId}
+              ref={videoRef}
+              className="overlay-video"
+              src={src}
+              autoPlay
+              playsInline
+              preload="auto"
+              controls={false}
+              muted={false}
+              onEnded={handleEnded}
+              onError={handleError}
+              onLoadedData={tryPlay}
+              onWaiting={() => setBuffering(true)}
+              onStalled={() => setBuffering(true)}
+              onPlaying={() => {
+                setBuffering(false);
+                setNeedsGesture(false);
+              }}
+              onCanPlay={() => setBuffering(false)}
+            />
+            {needsGesture && (
+              <button
+                type="button"
+                className="overlay-unmute"
+                onClick={() => {
+                  const el = videoRef.current;
+                  if (el) {
+                    el.muted = false;
+                    tryPlay();
+                  }
+                }}
+              >
+                ▶ Avvia video
+              </button>
+            )}
+          </>
         ) : (
           <div className="overlay-placeholder">
             <h1>{data?.player?.videoName || "In riproduzione"}</h1>

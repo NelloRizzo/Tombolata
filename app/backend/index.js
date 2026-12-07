@@ -38,7 +38,8 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
-app.use(express.json({ limit: "30mb" }));
+// Upload media in base64 dentro JSON: limite alto (il base64 aggiunge ~33%).
+app.use(express.json({ limit: "500mb" }));
 app.use(
   "/uploads",
   express.static(UPLOAD_DIR, {

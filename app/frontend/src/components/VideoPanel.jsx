@@ -87,7 +87,7 @@ export default function VideoPanel({ ws, gameId }) {
   }
 
   const status = narration?.player?.status || "idle";
-  const playerBusy = narration?.overlayActive && ["playing", "paused"].includes(status);
+  const playerBusy = ["playing", "paused"].includes(status);
   const pendingVideo = videos.find((v) => v._id === confirmRemove) || null;
 
   return (

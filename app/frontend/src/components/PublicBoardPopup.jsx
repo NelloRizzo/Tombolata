@@ -124,15 +124,15 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
       await el.play();
       setNeedsGesture(false);
     } catch (e) {
-      // Autoplay con audio bloccato dal browser: avvia muto e chiedi un gesto
-      // per riattivare l'audio (altrimenti lo schermo resta nero/fermo).
+      // Autoplay con audio bloccato dal browser: avvia muto (niente pulsante).
+      // L'audio si riattiva al primo gesto utente sulla pagina.
       try {
         el.muted = true;
         await el.play();
-        setNeedsGesture(true);
       } catch {
-        setNeedsGesture(true);
+        // riproduzione non possibile
       }
+      setNeedsGesture(false);
     }
   }
 
@@ -163,8 +163,20 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
 
   const clockMs = data?.player?.clockMs || 0;
 
+  function unlockAudioOnGesture() {
+    const el = videoRef.current;
+    if (el && el.muted) {
+      el.muted = false;
+      el.play().catch(() => {});
+    }
+  }
+
   return (
-    <div className={`public-overlay ${leaving ? "leaving" : "entering"}`}>
+    <div
+      className={`public-overlay ${leaving ? "leaving" : "entering"}`}
+      onPointerDown={unlockAudioOnGesture}
+      onKeyDown={unlockAudioOnGesture}
+    >
       <EffectsLayer effects={video?.effects || []} />
       <div className="overlay-clock">
         {new Date(clockMs).toISOString().substr(11, 8)}
@@ -193,21 +205,6 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
               }}
               onCanPlay={() => setBuffering(false)}
             />
-            {needsGesture && (
-              <button
-                type="button"
-                className="overlay-unmute"
-                onClick={() => {
-                  const el = videoRef.current;
-                  if (el) {
-                    el.muted = false;
-                    tryPlay();
-                  }
-                }}
-              >
-                ▶ Avvia video
-              </button>
-            )}
           </>
         ) : (
           <div className="overlay-placeholder">

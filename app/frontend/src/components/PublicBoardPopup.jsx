@@ -105,41 +105,14 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
       return;
     }
 
+    // Nessun blob pronto: riproduci subito dall'URL diretto (il browser
+    // gestisce il buffering). Il precaricamento resta un warmup in background
+    // e non deve bloccare/ritardare la riproduzione.
+    setSrc(abs);
     const st = videoPreloadStatus(video.source);
-    if (st.status === "error") {
-      setSrc(abs);
-      return;
-    }
-
-    // Loading o idle: aspetta/avvia il precaricamento e usa il Blob.
-    // Evita il doppio download (fetch del preload + <video src>) che bloccava
-    // la riproduzione su board/monitor.
-    setSrc("");
-    setBuffering(true);
-    let cancelled = false;
     if (st.status === "idle") {
       preloadVideo(video.source).catch(() => {});
     }
-    const unsub = subscribeVideoPreload(() => {
-      if (cancelled) return;
-      const b = preloadedVideoUrl(video.source);
-      if (b) {
-        setSrc(b);
-        setBuffering(false);
-        unsub();
-        return;
-      }
-      const cur = videoPreloadStatus(video.source);
-      if (cur.status === "error") {
-        setSrc(abs);
-        setBuffering(false);
-        unsub();
-      }
-    });
-    return () => {
-      cancelled = true;
-      unsub();
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 

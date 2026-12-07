@@ -2848,3 +2848,35 @@ h3 {
 .overlay-unmute:hover {
   background: rgba(247, 201, 72, 0.18);
 }
+
+.audio-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(8, 16, 36, 0.72);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.75);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  opacity: 0.72;
+  transition: opacity 0.2s, border-color 0.2s, color 0.2s;
+}
+.audio-toggle:hover { opacity: 1; }
+.audio-toggle.on {
+  opacity: 0.9;
+  border-color: rgba(247, 201, 72, 0.7);
+  color: #f7c948;
+}
+.audio-toggle-icon { font-size: 1rem; line-height: 1; }
+.audio-toggle-label { line-height: 1; }
+
+/* se c'è il badge preload, sposta il toggle audio sopra */
+.media-warmup + .audio-toggle { bottom: 58px; }

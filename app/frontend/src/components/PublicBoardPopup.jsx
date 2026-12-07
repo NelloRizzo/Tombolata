@@ -40,7 +40,7 @@ function EffectsLayer({ effects }) {
   );
 }
 
-export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
+export default function PublicBoardPopup({ narration, gameId, videos = [], audioEnabled = false }) {
   const active = Boolean(
     narration?.overlayActive && ["playing", "paused", "ended"].includes(narration?.player?.status)
   );
@@ -120,12 +120,11 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
     const el = videoRef.current;
     if (!el) return;
     try {
-      el.muted = false;
+      el.muted = !audioEnabled;
       await el.play();
       setNeedsGesture(false);
     } catch (e) {
-      // Autoplay con audio bloccato dal browser: avvia muto (niente pulsante).
-      // L'audio si riattiva al primo gesto utente sulla pagina.
+      // Autoplay con audio bloccato dal browser: avvia muto.
       try {
         el.muted = true;
         await el.play();
@@ -135,6 +134,17 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
       setNeedsGesture(false);
     }
   }
+
+  // Se l'utente abilita l'audio dal toggle mentre il video è già in riproduzione,
+  // smuta subito (il click sul toggle è un gesto utente valido).
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = !audioEnabled;
+    if (audioEnabled) {
+      el.play().catch(() => {});
+    }
+  }, [audioEnabled, src]);
 
   useEffect(() => {
     if (src) tryPlay();
@@ -163,13 +173,35 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
 
   const clockMs = data?.player?.clockMs || 0;
 
-  function unlockAudioOnGesture() {
+  async function tryPlay() {
     const el = videoRef.current;
-    if (el && el.muted) {
-      el.muted = false;
-      el.play().catch(() => {});
+    if (!el) return;
+    try {
+      el.muted = !audioEnabled;
+      await el.play();
+      setNeedsGesture(false);
+    } catch (e) {
+      // Autoplay con audio bloccato dal browser: avvia muto.
+      try {
+        el.muted = true;
+        await el.play();
+      } catch {
+        // riproduzione non possibile
+      }
+      setNeedsGesture(false);
     }
   }
+
+  // Se l'utente abilita l'audio dal toggle mentre il video è già in riproduzione,
+  // smuta subito (il click sul toggle è un gesto utente valido).
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = !audioEnabled;
+    if (audioEnabled) {
+      el.play().catch(() => {});
+    }
+  }, [audioEnabled, src]);
 
   return (
     <div
@@ -193,7 +225,7 @@ export default function PublicBoardPopup({ narration, gameId, videos = [] }) {
               playsInline
               preload="auto"
               controls={false}
-              muted={false}
+              muted={!audioEnabled}
               onEnded={handleEnded}
               onError={handleError}
               onLoadedData={tryPlay}

@@ -10,7 +10,7 @@ import WinNotification from "./WinNotification.jsx";
 import PublicBoardPopup from "./PublicBoardPopup.jsx";
 import MinigameOverlay from "./MinigameOverlay.jsx";
 import LotteryOverlay from "./LotteryOverlay.jsx";
-import { playExtract, playWin, playTombola } from "../utils/audio.js";
+import { playExtract, playWin, playTombola, unlockAudio, isAudioUnlocked } from "../utils/audio.js";
 
 // Dimensione leggibile per il badge di precaricamento.
 function formatMb(bytes) {
@@ -31,6 +31,31 @@ export default function BoardView({ showChrome = true, gameId = null }) {
   const [minigame, setMinigame] = useState(null);
   const [lottery, setLottery] = useState(null);
   const [videos, setVideos] = useState([]);
+  const [audioOn, setAudioOn] = useState(() => {
+    try { return localStorage.getItem("tombolata_audio_on") === "1"; } catch { return false; }
+  });
+
+  function handleAudioToggle() {
+    const next = !audioOn;
+    if (next) {
+      unlockAudio();
+      // beep di conferma (sblocca anche il contesto audio browser)
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          const c = new Ctx();
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.frequency.value = 880;
+          g.gain.value = 0.04;
+          o.connect(g); g.connect(c.destination);
+          o.start(); o.stop(c.currentTime + 0.08);
+        }
+      } catch {}
+    }
+    setAudioOn(next);
+    try { localStorage.setItem("tombolata_audio_on", next ? "1" : "0"); } catch {}
+  }
 
   // Ripristina lo stato lotteria al montaggio (es. dopo refresh della pagina)
   useEffect(() => {
@@ -200,7 +225,19 @@ export default function BoardView({ showChrome = true, gameId = null }) {
         </div>
       )}
 
-      <PublicBoardPopup narration={narration} gameId={gameId} videos={videos} />
+      <button
+        type="button"
+        className={`audio-toggle ${audioOn ? "on" : ""}`}
+        onClick={handleAudioToggle}
+        title={audioOn ? "Audio video abilitato (clicca per disattivare)" : "Abilita audio video"}
+        aria-label={audioOn ? "Disattiva audio video" : "Abilita audio video"}
+        aria-pressed={audioOn}
+      >
+        <span className="audio-toggle-icon">{audioOn ? "🔊" : "🔇"}</span>
+        <span className="audio-toggle-label">{audioOn ? "Audio on" : "Audio"}</span>
+      </button>
+
+      <PublicBoardPopup narration={narration} gameId={gameId} videos={videos} audioEnabled={audioOn} />
       <MinigameOverlay minigame={minigame} />
       <LotteryOverlay lottery={lottery} />
     </div>

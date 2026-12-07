@@ -8,7 +8,7 @@ let unlocked = false;
 // Il browser blocca AudioContext finché non c'è un gesto utente.
 // Sblocchiamo al primo pointer/keydown/touchstart per evitare warning e
 // per poter riprodurre i suoni dopo l'interazione.
-function unlockAudio() {
+export function unlockAudio() {
   if (unlocked || typeof window === "undefined") return;
   unlocked = true;
   try {
@@ -181,4 +181,9 @@ export function playSound(sound) {
   const duration = synth.duration || 1;
   const gain = synth.gain || 0.3;
   tone(freq, 0, duration, type, gain);
+}
+
+
+export function isAudioUnlocked() {
+  return unlocked;
 }

@@ -87,8 +87,6 @@ export default function PublicBoardPopup({ narration, gameId, videos = [], audio
   const videoId = video?._id || null;
 
   // Cambio video: azzera gli stati di ripiego/buffering del video precedente.
-  // La sorgente viene "congelata" all'avvio: se il precaricamento termina
-  // mentre il video sta già andando, non deve cambiare src a metà riproduzione.
   useEffect(() => {
     rawTriedRef.current = false;
     setBuffering(false);
@@ -105,9 +103,7 @@ export default function PublicBoardPopup({ narration, gameId, videos = [], audio
       return;
     }
 
-    // Nessun blob pronto: riproduci subito dall'URL diretto (il browser
-    // gestisce il buffering). Il precaricamento resta un warmup in background
-    // e non deve bloccare/ritardare la riproduzione.
+    // Nessun blob pronto: riproduci subito dall'URL diretto.
     setSrc(abs);
     const st = videoPreloadStatus(video.source);
     if (st.status === "idle") {
@@ -164,44 +160,22 @@ export default function PublicBoardPopup({ narration, gameId, videos = [], audio
   }
 
   function handleError() {
-    // Blob non riproducibile (codec, memoria...) o URL diretto: riprova una
-    // sola volta con la sorgente originale.
+    // Blob non riproducibile o URL diretto: riprova una sola volta con la sorgente originale.
     if (!video || rawTriedRef.current) return;
     rawTriedRef.current = true;
     setSrc(mediaUrl(video.source));
   }
 
-  const clockMs = data?.player?.clockMs || 0;
-
-  async function tryPlay() {
+  function unlockAudioOnGesture() {
+    if (!audioEnabled) return;
     const el = videoRef.current;
-    if (!el) return;
-    try {
-      el.muted = !audioEnabled;
-      await el.play();
-      setNeedsGesture(false);
-    } catch (e) {
-      // Autoplay con audio bloccato dal browser: avvia muto.
-      try {
-        el.muted = true;
-        await el.play();
-      } catch {
-        // riproduzione non possibile
-      }
-      setNeedsGesture(false);
+    if (el && el.muted) {
+      el.muted = false;
+      el.play().catch(() => {});
     }
   }
 
-  // Se l'utente abilita l'audio dal toggle mentre il video è già in riproduzione,
-  // smuta subito (il click sul toggle è un gesto utente valido).
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.muted = !audioEnabled;
-    if (audioEnabled) {
-      el.play().catch(() => {});
-    }
-  }, [audioEnabled, src]);
+  const clockMs = data?.player?.clockMs || 0;
 
   return (
     <div

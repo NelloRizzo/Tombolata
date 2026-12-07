@@ -87,6 +87,7 @@ export default function VideoPanel({ ws, gameId }) {
   }
 
   const status = narration?.player?.status || "idle";
+  const playerBusy = narration?.overlayActive && ["playing", "paused"].includes(status);
   const pendingVideo = videos.find((v) => v._id === confirmRemove) || null;
 
   return (
@@ -114,6 +115,9 @@ export default function VideoPanel({ ws, gameId }) {
           )}
           {status === "ended" && " — terminato, chiudi l'overlay"}
         </div>
+        {playerBusy && (
+          <p className="panel-note">Un video è in riproduzione: gli altri avvii sono bloccati fino a Stop/fine.</p>
+        )}
         <div className="player-controls">
           {status === "playing" && (
             <button className="btn-sm" onClick={() => control("pause")}>Pausa</button>
@@ -173,7 +177,12 @@ export default function VideoPanel({ ws, gameId }) {
           )}
           {videos.map((v) => (
             <div className={`sound-card ${playingId === v._id ? "playing" : ""}`} key={v._id}>
-              <button className="sound-card-btn" onClick={() => play(v._id)}>
+              <button
+                className="sound-card-btn"
+                onClick={() => play(v._id)}
+                disabled={playerBusy}
+                title={playerBusy ? "Ferma il video in riproduzione prima di avviarne un altro" : "Riproduci"}
+              >
                 <span className="sound-card-icon">{v.icon || DEFAULT_ICON}</span>
                 <span className="sound-card-name">{v.name}</span>
               </button>

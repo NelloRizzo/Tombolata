@@ -215,6 +215,8 @@ export function AdminCast({ ws, gameId }) {
 
 function TriggerForm({ gameId, onDone }) {
   const [actors, setActors] = useState([]);
+  const [videos, setVideos] = useState([]);
+  const [sounds, setSounds] = useState([]);
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -234,6 +236,18 @@ function TriggerForm({ gameId, onDone }) {
     (async () => {
       const json = await apiRequest(`/api/game/${gameId}/actors`).catch(() => ({ ok: false }));
       if (json.ok) setActors(json.data.actors);
+    })();
+  }, [gameId]);
+
+  useEffect(() => {
+    (async () => {
+      const q = gameId ? `?gameId=${gameId}` : "";
+      const [v, s] = await Promise.all([
+        apiRequest(`/api/videos${q}`).catch(() => ({ ok: false })),
+        apiRequest(`/api/sounds${q}`).catch(() => ({ ok: false }))
+      ]);
+      if (v.ok) setVideos(v.data || []);
+      if (s.ok) setSounds(s.data || []);
     })();
   }, [gameId]);
 
@@ -305,7 +319,10 @@ function TriggerForm({ gameId, onDone }) {
       </select>
 
       <label>Azione</label>
-      <select value={form.actionType} onChange={(e) => setForm({ ...form, actionType: e.target.value })}>
+      <select
+        value={form.actionType}
+        onChange={(e) => setForm({ ...form, actionType: e.target.value, actionRef: "", targetActor: "" })}
+      >
         <option value="live">Live (attore)</option>
         <option value="video">Video</option>
         <option value="sound">Suono</option>
@@ -317,6 +334,32 @@ function TriggerForm({ gameId, onDone }) {
           <option value="">Personaggio...</option>
           {actors.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
         </select>
+      )}
+
+      {form.actionType === "video" && (
+        <select value={form.actionRef} onChange={(e) => setForm({ ...form, actionRef: e.target.value })}>
+          <option value="">Seleziona video...</option>
+          {videos.map((v) => (
+            <option key={v._id} value={v._id}>{v.name}</option>
+          ))}
+        </select>
+      )}
+
+      {form.actionType === "sound" && (
+        <select value={form.actionRef} onChange={(e) => setForm({ ...form, actionRef: e.target.value })}>
+          <option value="">Seleziona suono...</option>
+          {sounds.map((s) => (
+            <option key={s._id} value={s._id}>{s.name}</option>
+          ))}
+        </select>
+      )}
+
+      {form.actionType === "effect" && (
+        <input
+          placeholder="Nome/ID effetto (opzionale)"
+          value={form.actionRef}
+          onChange={(e) => setForm({ ...form, actionRef: e.target.value })}
+        />
       )}
 
       <label>Condizione</label>

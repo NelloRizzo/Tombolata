@@ -3,7 +3,7 @@
 # =============================================================================
 # Due servizi:
 #   1. tombolata-backend  → API REST + WebSocket + upload media (Node/Express)
-#   2. tombolata-frontend → React/Vite come static site (CDN)
+#   2. tombolata → React/Vite come static site (CDN)
 #
 # MongoDB NON è provisionato da questo blueprint: Render non offre MongoDB
 # gestito. Usa un cluster MongoDB Atlas e incolla la connection string nel
@@ -64,7 +64,7 @@ services:
   # FRONTEND: build Vite + rewrite SPA (/console, /monitor, ...)
   # ---------------------------------------------------------------------------
   - type: web
-    name: tombolata-frontend
+    name: tombolata
     runtime: static
     branch: main
     rootDir: app/frontend

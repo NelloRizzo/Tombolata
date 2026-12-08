@@ -6,7 +6,7 @@ infrastruttura:
 | Servizio | Tipo | Cosa fa |
 | --- | --- | --- |
 | `tombolata-backend` | Web service Node | API REST, WebSocket `/ws`, upload e serving di `/uploads` |
-| `tombolata-frontend` | Static site | React/Vite + rewrite SPA (`/console`, `/monitor`, …) |
+| `tombolata` | Static site | React/Vite + rewrite SPA (`/console`, `/monitor`, …) |
 
 MongoDB **non** viene creato dal blueprint: serve un cluster **MongoDB Atlas**
 (Render non ha MongoDB gestito).

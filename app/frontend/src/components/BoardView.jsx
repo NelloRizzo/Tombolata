@@ -67,6 +67,7 @@ export default function BoardView({ showChrome = true, gameId = null }) {
     })();
   }, []);
   const prevNumberRef = useRef(null);
+  const hydratedRef = useRef(false);
 
   // Lista video della partita attiva: serve sia al player sia al precaricamento.
   // Il tabellone pubblico non ha gameId: il doc narrazione lo fornisce appena
@@ -102,11 +103,27 @@ export default function BoardView({ showChrome = true, gameId = null }) {
     return String(item._id) === String(gameId);
   };
 
+  // Suono di estrazione sul tabellone. L'annuncio vocale, invece, parte solo
+  // dalla console regia (vedi useNumberAnnouncements).
+  // Al primo stato ricevuto non suona: evita il beep dopo un refresh.
   useEffect(() => {
-    if (game?.currentNumber && game.currentNumber !== prevNumberRef.current) {
-      prevNumberRef.current = game.currentNumber;
-      playExtract();
+    if (!game) return;
+    const current = Number(game.currentNumber) || 0;
+
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      prevNumberRef.current = current || null;
+      return;
     }
+
+    if (!current) {
+      prevNumberRef.current = null;
+      return;
+    }
+
+    if (current === prevNumberRef.current) return;
+    prevNumberRef.current = current;
+    playExtract();
   }, [game]);
 
   useEffect(() => {
@@ -225,17 +242,19 @@ export default function BoardView({ showChrome = true, gameId = null }) {
         </div>
       )}
 
-      <button
-        type="button"
-        className={`audio-toggle ${audioOn ? "on" : ""}`}
-        onClick={handleAudioToggle}
-        title={audioOn ? "Audio video abilitato (clicca per disattivare)" : "Abilita audio video"}
-        aria-label={audioOn ? "Disattiva audio video" : "Abilita audio video"}
-        aria-pressed={audioOn}
-      >
-        <span className="audio-toggle-icon">{audioOn ? "🔊" : "🔇"}</span>
-        <span className="audio-toggle-label">{audioOn ? "Audio on" : "Audio"}</span>
-      </button>
+      <div className="board-controls">
+        <button
+          type="button"
+          className={`audio-toggle ${audioOn ? "on" : ""}`}
+          onClick={handleAudioToggle}
+          title={audioOn ? "Audio video abilitato (clicca per disattivare)" : "Abilita audio video"}
+          aria-label={audioOn ? "Disattiva audio video" : "Abilita audio video"}
+          aria-pressed={audioOn}
+        >
+          <span className="audio-toggle-icon">{audioOn ? "🔊" : "🔇"}</span>
+          <span className="audio-toggle-label">{audioOn ? "Audio on" : "Audio"}</span>
+        </button>
+      </div>
 
       <PublicBoardPopup narration={narration} gameId={gameId} videos={videos} audioEnabled={audioOn} />
       <MinigameOverlay minigame={minigame} />

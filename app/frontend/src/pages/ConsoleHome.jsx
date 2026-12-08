@@ -3,6 +3,7 @@ import { useSearchParams, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCurrentGame } from "../context/GameContext.jsx";
 import { useGameState } from "../hooks/useGameState.js";
+import { useNumberAnnouncements } from "../hooks/useNumberAnnouncements.js";
 import DirectorPanel from "../components/DirectorPanel.jsx";
 import VideoPanel from "../components/VideoPanel.jsx";
 import AudioPanel from "../components/AudioPanel.jsx";
@@ -28,6 +29,9 @@ export default function ConsoleHome() {
   const { user, hasRole } = useAuth();
   const { currentGameId } = useCurrentGame();
   const ws = useGameState(currentGameId);
+  // La voce degli estratti appartiene alla console regia: qui parte l'annuncio,
+  // mai sul tabellone/monitor pubblico.
+  useNumberAnnouncements(ws.game);
   const [searchParams, setSearchParams] = useSearchParams();
   // Manteniamo un fallback interno per il caso di nessuna query string.
   const [fallbackTab, setFallbackTab] = useState(null);

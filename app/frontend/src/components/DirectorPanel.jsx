@@ -12,6 +12,7 @@ import IntruderPanel from "./IntruderPanel.jsx";
 import CategoriesPanel from "./CategoriesPanel.jsx";
 import Collapsible from "./Collapsible.jsx";
 import TombolaAlert from "./TombolaAlert.jsx";
+import VoiceTestPanel from "./VoiceTestPanel.jsx";
 import { playWrong, playExtract, playWin, playTombola } from "../utils/audio.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -336,6 +337,15 @@ export default function DirectorPanel({ ws, gameId }) {
           </div>
         </div>
         </div>
+
+        <VoiceTestPanel
+          lastNumber={
+            game?.currentNumber ||
+            (game?.extractedNumbers?.length
+              ? game.extractedNumbers[game.extractedNumbers.length - 1]
+              : null)
+          }
+        />
 
         <div className="games-section">
           <Collapsible title="Giochi" defaultOpen={false}>

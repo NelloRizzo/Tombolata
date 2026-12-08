@@ -432,6 +432,166 @@ h3 {
   font-size: 0.75rem;
   color: var(--muted);
 }
+
+/* ---------- Smorfia / test sintesi vocale (Regia) ---------- */
+.smorfia-test {
+  margin-top: 16px;
+}
+.tts-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tts-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid #3a3a5a;
+  background: #1a1a2e;
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.tts-switch:hover { border-color: #4a4a6a; }
+.tts-switch.on {
+  border-color: rgba(126, 224, 166, 0.65);
+  color: #7ee0a6;
+  background: rgba(126, 224, 166, 0.08);
+}
+.tts-switch-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  transition: opacity 0.2s, box-shadow 0.2s;
+}
+.tts-switch.on .tts-switch-dot {
+  opacity: 1;
+  box-shadow: 0 0 8px currentColor;
+}
+.tts-lang {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tts-lang-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tts-lang-options {
+  display: inline-flex;
+  border: 1px solid #3a3a5a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tts-lang-btn {
+  padding: 7px 12px;
+  border: none;
+  border-right: 1px solid #3a3a5a;
+  background: #1a1a2e;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.tts-lang-btn:last-child { border-right: none; }
+.tts-lang-btn:hover:not(:disabled) { background: #252542; }
+.tts-lang-btn.active {
+  background: var(--gold);
+  color: #101828;
+  font-weight: 700;
+}
+.tts-lang-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.smorfia-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.smorfia-form > label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.smorfia-form-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.smorfia-form-controls input {
+  width: 110px;
+  padding: 8px 10px;
+  font-size: 1rem;
+  color: var(--text);
+  background: #1a1a2e;
+  border: 1px solid #3a3a5a;
+  border-radius: 8px;
+}
+.smorfia-form-controls input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.smorfia-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(8, 16, 36, 0.35);
+  border: 1px solid rgba(201, 164, 84, 0.25);
+}
+.smorfia-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.smorfia-tag {
+  min-width: 88px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.smorfia-nap {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.smorfia-it {
+  font-size: 1rem;
+  color: var(--text);
+}
+.smorfia-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.smorfia-error {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #ffb3b3;
+}
+.smorfia-warn {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 .draw-list-scroll {
   flex: 1;
   min-height: 0;
@@ -2849,11 +3009,17 @@ h3 {
   background: rgba(247, 201, 72, 0.18);
 }
 
-.audio-toggle {
+.board-controls {
   position: fixed;
   left: 16px;
   bottom: 16px;
   z-index: 1600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.audio-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2878,8 +3044,8 @@ h3 {
 .audio-toggle-icon { font-size: 1rem; line-height: 1; }
 .audio-toggle-label { line-height: 1; }
 
-/* se c'è il badge preload, sposta il toggle audio sopra */
-.media-warmup + .audio-toggle { bottom: 58px; }
+/* se c'è il badge preload, sposta i controlli audio/voce sopra */
+.media-warmup + .board-controls { bottom: 58px; }
 
 .btn-sm:disabled,
 .btn-accent:disabled,

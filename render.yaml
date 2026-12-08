@@ -1,0 +1,86 @@
+# =============================================================================
+# Render Blueprint — Tombolata di Natale
+# =============================================================================
+# Due servizi:
+#   1. tombolata-backend  → API REST + WebSocket + upload media (Node/Express)
+#   2. tombolata-frontend → React/Vite come static site (CDN)
+#
+# MongoDB NON è provisionato da questo blueprint: Render non offre MongoDB
+# gestito. Usa un cluster MongoDB Atlas e incolla la connection string nel
+# campo MONGODB_URI quando Render chiede i valori mancanti (sync: false).
+#
+# I valori con `sync: false` vengono richiesti durante la creazione del
+# Blueprint: compilali prima di confermare il deploy.
+# =============================================================================
+
+previews:
+  generation: off
+
+services:
+  # ---------------------------------------------------------------------------
+  # BACKEND: API, WebSocket (/ws) e file caricati (/uploads)
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: tombolata-backend
+    runtime: node
+    region: frankfurt
+    plan: 0.5c-512mb # piano a pagamento: evita lo stop dopo 15 min e permette il disco
+    branch: main
+    rootDir: app/backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: PORT
+        value: "3001"
+      - key: MONGODB_URI
+        sync: false # mongodb+srv://user:password@cluster.mongodb.net
+      - key: MONGODB_DB_NAME
+        value: tombolata
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES
+        value: 12h
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false # scegli una password robusta
+      - key: SUPERADMIN_USERNAME
+        value: superadmin
+      - key: SUPERADMIN_PASSWORD
+        sync: false # scegli una password robusta
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+    # I video caricati dalla console devono sopravvivere a deploy/restart.
+    # Il disco è montato su /var/data; UPLOAD_DIR punta alla sua sottocartella.
+    disk:
+      name: uploads
+      mountPath: /var/data
+      sizeGB: 10
+
+  # ---------------------------------------------------------------------------
+  # FRONTEND: build Vite + rewrite SPA (/console, /monitor, ...)
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: tombolata-frontend
+    runtime: static
+    branch: main
+    rootDir: app/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Installiamo le dipendenze direttamente nel buildCommand.
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      # Viene "baked" nel bundle da Vite al momento della build:
+      # inserire l'URL completo, es. https://tombolata-backend.onrender.com
+      - key: VITE_BACKEND_URL
+        sync: false
+    # Le risorse esistenti (JS/CSS/immagini) vengono servite normalmente;
+    # tutto il resto ricade su index.html per react-router.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

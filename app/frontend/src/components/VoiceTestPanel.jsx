@@ -150,6 +150,12 @@ export default function VoiceTestPanel({ lastNumber = null }) {
             <span className="smorfia-tag">Napoletano</span>
             <span className="smorfia-nap">{smorfia.nap}</span>
           </div>
+          {smorfia.say && smorfia.say !== smorfia.nap && (
+            <div className="smorfia-line">
+              <span className="smorfia-tag">Pronuncia</span>
+              <span className="smorfia-say">{smorfia.say}</span>
+            </div>
+          )}
           <div className="smorfia-line">
             <span className="smorfia-tag">Italiano</span>
             <span className="smorfia-it">{smorfia.it}</span>
@@ -159,7 +165,9 @@ export default function VoiceTestPanel({ lastNumber = null }) {
               type="button"
               className="btn-sm"
               disabled={!supported}
-              onClick={() => speakText(`Numero ${number}. ${smorfia.nap}.`)}
+              onClick={() =>
+                speakText(`Numero ${number}. ${smorfia.say || smorfia.nap}.`)
+              }
             >
               🔊 Napoletano
             </button>

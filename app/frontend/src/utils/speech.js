@@ -83,7 +83,9 @@ export function buildAnnouncement(number, { smorfia = true, lang = "nap" } = {})
   if (!smorfia) return `Numero ${n}.`;
   const value = smorfiaFor(n);
   if (!value) return `Numero ${n}.`;
-  const text = resolveLang(lang) === "it" ? value.it : value.nap;
+  // In napoletano usa la trascrizione fonetica "say" (più digeribile dal TTS),
+  // con fallback al modo di dire originale.
+  const text = resolveLang(lang) === "it" ? value.it : value.say || value.nap;
   return text ? `Numero ${n}. ${text}.` : `Numero ${n}.`;
 }
 

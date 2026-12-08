@@ -576,6 +576,11 @@ h3 {
   font-size: 1rem;
   color: var(--text);
 }
+.smorfia-say {
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--muted);
+}
 .smorfia-actions {
   display: flex;
   flex-wrap: wrap;

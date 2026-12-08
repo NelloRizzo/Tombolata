@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiRequest } from "../api.js";
 import { playExtract, playWin, playWrong } from "../utils/audio.js";
+import { smorfiaFor } from "../utils/smorfia.js";
 import ExtractedNumbers from "./ExtractedNumbers.jsx";
 import NumberGrid from "./NumberGrid.jsx";
 import ChatPanel from "./ChatPanel.jsx";
@@ -36,6 +37,9 @@ export default function PresenterPanel({ ws, gameId }) {
   }
 
   const lastWin = game?.lastWin || null;
+  // Smorfia dell'ultimo estratto: il presentatore legge numero + nome in
+  // napoletano e in italiano.
+  const lastSmorfia = last ? smorfiaFor(last) : null;
 
   return (
     <div className="presenter-panel">
@@ -55,9 +59,24 @@ export default function PresenterPanel({ ws, gameId }) {
               Estratti: {extracted.length}/90 · Cartelle: {game?.boards?.length || 0}
               {lastWin ? ` · Ultima vincita: ${lastWin.type}` : ""}
             </label>
+            {lastSmorfia && (
+              <div className="presenter-smorfia" key={last}>
+                <div className="presenter-smorfia-num">{last}</div>
+                <div className="presenter-smorfia-texts">
+                  <div className="presenter-smorfia-line">
+                    <span className="presenter-smorfia-tag">Napoletano</span>
+                    <span className="presenter-smorfia-nap">{lastSmorfia.nap}</span>
+                  </div>
+                  <div className="presenter-smorfia-line">
+                    <span className="presenter-smorfia-tag">Italiano</span>
+                    <span className="presenter-smorfia-it">{lastSmorfia.it}</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <div className="presenter-numbers">
-            <ExtractedNumbers numbers={extracted} last={last} />
+            <ExtractedNumbers numbers={extracted} last={last} showSmorfia />
           </div>
         </div>
 

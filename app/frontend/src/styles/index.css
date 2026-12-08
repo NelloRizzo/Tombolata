@@ -1407,6 +1407,99 @@ h3 {
   gap: 4px;
 }
 .presenter-extract .btn-extract { width: 100%; }
+/* Smorfia dell'ultimo estratto (presentatore) */
+.presenter-smorfia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 164, 84, 0.45);
+  background: rgba(8, 16, 36, 0.55);
+  overflow: hidden;
+  animation: pop 0.4s ease;
+}
+.presenter-smorfia-num {
+  flex: 0 0 auto;
+  min-width: 1.6ch;
+  text-align: center;
+  font-size: clamp(1.8rem, 4.6vmin, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--gold);
+}
+.presenter-smorfia-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.presenter-smorfia-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.presenter-smorfia-tag {
+  flex: 0 0 auto;
+  font-size: 0.6rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.presenter-smorfia-nap {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.presenter-smorfia-it {
+  font-size: 0.82rem;
+  font-style: italic;
+  line-height: 1.15;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* Smorfia accanto a ogni numero nella lista del presentatore */
+.extracted-item.with-smorfia {
+  align-items: flex-start;
+  gap: 10px;
+}
+.extracted-item.with-smorfia .extracted-order {
+  line-height: 1.35;
+}
+.extracted-item.with-smorfia .extracted-num {
+  min-width: 2ch;
+  line-height: 1.1;
+}
+.extracted-smorfia {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.extracted-smorfia-nap {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.extracted-smorfia-it {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.extracted-item.last .extracted-smorfia-nap {
+  color: #fff1c9;
+}
+.extracted-item.last .extracted-smorfia-it {
+  color: rgba(255, 255, 255, 0.85);
+}
 .presenter-numbers {
   flex: 1;
   min-height: 0;

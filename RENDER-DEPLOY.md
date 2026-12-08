@@ -14,12 +14,13 @@ MongoDB **non** viene creato dal blueprint: serve un cluster **MongoDB Atlas**
 ## Prima di iniziare
 
 1. Push del branch `main` su GitHub (il blueprint legge da `main`).
-2. Cluster Atlas pronto, con la connection string `mongodb+srv://...`.
+2. Cluster Atlas pronto, con la connection string `mongodb+srv://...`
+   (va benissimo il piano **M0 gratuito**).
 3. In Atlas: *Network Access* → consentire l'accesso da anywhere (`0.0.0.0/0`)
    oppure aggiungere gli IP di uscita di Render.
-4. Workspace Render con un piano a pagamento: il backend usa un **disco
-   persistente** e il piano `0.5c-512mb` evita lo spegnimento dopo 15 minuti di
-   inattività (fondamentale durante la serata).
+4. Il blueprint usa **solo il piano gratuito**: non serve inserire dati di
+   pagamento. In cambio accetti i limiti free (vedi "Punti importanti"):
+   spegnimento dopo 15 minuti di inattività e filesystem effimero.
 
 ## Procedura
 
@@ -37,7 +38,7 @@ MongoDB **non** viene creato dal blueprint: serve un cluster **MongoDB Atlas**
    Se cambi i nomi dei servizi nel blueprint, cambia di conseguenza
    `VITE_BACKEND_URL`.
 
-4. Conferma: Render crea i due servizi, il disco e avvia i deploy.
+4. Conferma: Render crea i due servizi e avvia i deploy.
 5. Verifica:
    - `https://tombolata-backend.onrender.com/health` → `{"ok":true,"db":"connected"}`
    - apri l'URL del frontend → tabellone pubblico `/`, monitor `/monitor`,
@@ -45,19 +46,27 @@ MongoDB **non** viene creato dal blueprint: serve un cluster **MongoDB Atlas**
 
 ## Punti importanti
 
+- **Piano free e spegnimento**: il web service si addormenta dopo 15 minuti
+  senza traffico. Al primo accesso riparte in 30–60 secondi (cold start). In
+  serata basta tenere aperta la console: il WebSocket attivo conta come
+  traffico e tiene il servizio sveglio. Prima dell'evento, per evitare il
+  risveglio lento, pinga `https://tombolata-backend.onrender.com/health` ogni
+  10 minuti (cron-job.org, UptimeRobot, ecc.).
 - **`VITE_BACKEND_URL` è fissato alla build.** Se lo cambi dalle impostazioni
   del sito statico, usa *Save, rebuild and deploy*: un semplice *Save and
   deploy* non ricompila il bundle. Se il frontend chiama `localhost:3001`, è
   perché questa variabile non era impostata al momento della build.
 - **WebSocket**: il frontend trasforma `https://…` in `wss://…`; Render li
   supporta nativamente sul web service.
-- **Upload media**: i file vanno su `/var/data/uploads` (disco da 10 GB
-  montato dal blueprint) e restano disponibili dopo i deploy. Per filmati
-  grandi usa l'upload a stream della console, non il base64. Per aumentare lo
-  spazio, modifica `sizeGB` nel blueprint (aumentare sì, diminuire no).
-- **Il disco disabilita il deploy senza downtime** sul backend: durante un
-  deploy la tombola può avere un breve downtime. Evita di deployare mentre è
-  in corso la serata.
+- **Upload media (filesystem effimero)**: senza disco persistente i file
+  caricati finiscono in `app/backend/uploads` e **si perdono a ogni deploy o
+  restart** del servizio. Per i video/audio della serata conviene usare un URL
+  esterno nel campo `source` (il player accetta URL), oppure ricaricare i file
+  dopo un deploy. Il piano free ha inoltre 512 MB di RAM: preferisci l'upload
+  a stream (non base64) per i file grandi.
+- **Deploy = restart**: ogni deploy riavvia il servizio (qualche secondo di
+  downtime) e svuota gli upload. Evita di deployare mentre è in corso la
+  serata.
 - **CORS**: il backend usa `cors()` senza restrizioni di origine. Se vuoi
   limitarlo, aggiungi `CLIENT_ORIGIN` al blueprint e sincronizza
   `app.use(cors({ origin: process.env.CLIENT_ORIGIN }))` in `index.js`.

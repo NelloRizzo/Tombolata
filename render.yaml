@@ -1,13 +1,21 @@
 # =============================================================================
-# Render Blueprint — Tombolata di Natale
+# Render Blueprint — Tombolata di Natale (solo piano gratuito)
 # =============================================================================
 # Due servizi:
 #   1. tombolata-backend  → API REST + WebSocket + upload media (Node/Express)
 #   2. tombolata → React/Vite come static site (CDN)
 #
+# LIMITI DEL PIANO FREE (nessuna carta richiesta):
+#   - il web service si spegne dopo 15 min senza traffico (cold start ~30-60s);
+#   - niente disco persistente: i file caricati si perdono a ogni deploy/restart;
+#   - 512 MB RAM / CPU condivisa.
+# Per la serata: tenere aperta la console (WebSocket attivo = servizio sveglio)
+# oppure pingare /health ogni 10 minuti con un servizio di uptime.
+#
 # MongoDB NON è provisionato da questo blueprint: Render non offre MongoDB
-# gestito. Usa un cluster MongoDB Atlas e incolla la connection string nel
-# campo MONGODB_URI quando Render chiede i valori mancanti (sync: false).
+# gestito. Usa un cluster MongoDB Atlas (piano M0 gratuito) e incolla la
+# connection string nel campo MONGODB_URI quando Render chiede i valori
+# mancanti (sync: false).
 #
 # I valori con `sync: false` vengono richiesti durante la creazione del
 # Blueprint: compilali prima di confermare il deploy.
@@ -24,7 +32,7 @@ services:
     name: tombolata-backend
     runtime: node
     region: frankfurt
-    plan: 0.5c-512mb # piano a pagamento: evita lo stop dopo 15 min e permette il disco
+    plan: free # piano gratuito: nessun dato di pagamento richiesto
     branch: main
     rootDir: app/backend
     buildCommand: npm ci --omit=dev
@@ -51,14 +59,11 @@ services:
         value: superadmin
       - key: SUPERADMIN_PASSWORD
         sync: false # scegli una password robusta
+      # Filesystem effimero del piano free: /uploads si svuota a ogni
+      # deploy/restart. Per i video è meglio usare un URL esterno nel campo
+      # "source" del video invece dell'upload.
       - key: UPLOAD_DIR
-        value: /var/data/uploads
-    # I video caricati dalla console devono sopravvivere a deploy/restart.
-    # Il disco è montato su /var/data; UPLOAD_DIR punta alla sua sottocartella.
-    disk:
-      name: uploads
-      mountPath: /var/data
-      sizeGB: 10
+        value: ./uploads
 
   # ---------------------------------------------------------------------------
   # FRONTEND: build Vite + rewrite SPA (/console, /monitor, ...)

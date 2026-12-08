@@ -1316,7 +1316,7 @@ h3 {
 }
 
 /* ---------- Chat panel (presentatore <-> regista) ---------- */
-.chat-panel { display: flex; flex-direction: column; gap: 8px; }
+.chat-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .chat-messages {
   max-height: 260px;
   overflow-y: auto;
@@ -1339,9 +1339,10 @@ h3 {
 .chat-role { font-size: 0.75rem; color: var(--muted); }
 .chat-text { flex: 1 1 100%; }
 .chat-time { font-size: 0.7rem; color: var(--muted); margin-left: auto; }
-.chat-input { display: flex; gap: 6px; }
+.chat-input { display: flex; gap: 6px; min-width: 0; }
 .chat-input input {
   flex: 1;
+  min-width: 0;
   color: var(--text);
   background: #0f1a33;
   border: 1px solid #3a3a5a;
@@ -1586,8 +1587,18 @@ h3 {
 }
 .presenter-chat .chat-panel { flex: 1; min-height: 0; overflow: hidden; }
 .presenter-chat .chat-messages { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
-.chat-quick-replies { display: flex; gap: 6px; flex-wrap: wrap; }
-.chat-quick-replies .btn-sm { flex: 1; color: var(--text); background: #2a2a4a; }
+.chat-quick-replies { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+/* flex-basis auto (non 0) così la riga va a capo quando i testi non ci stanno:
+   con flex:1 i pulsanti restavano su una riga sola e sforavano a destra. */
+.chat-quick-replies .btn-sm {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  color: var(--text);
+  background: #2a2a4a;
+}
 .chat-quick-replies .btn-sm:hover,
 .chat-quick-replies .btn-sm:active,
 .chat-quick-replies .btn-sm:focus { color: var(--text); background: #3a3a5a; }
